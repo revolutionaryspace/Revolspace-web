@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Revolink</title>
+  <meta name="description" content="Revolink: a public community where scientists, engineers, researchers and builders discuss ideas and solve problems together.">
+  <meta name="theme-color" content="#000000" id="theme-meta">
+  <link rel="icon" type="image/png" href="Revolink-logo.png">
+  <!-- saved theme pehle hi laga do taaki page flash na kare. Default: dark. White chahiye to 'dark' ki jagah 'light' likho -->
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('rl-theme')||'dark'}catch(e){}</script>
+  <link rel="stylesheet" href="Revolink.css">
+  <noscript><style>.rl-splash{display:none}</style></noscript>
+</head>
+<body>
+
+  <!-- INTRO: logo animation jab Revolink khulta hai (click karke skip kar sakte ho) -->
+  <div class="rl-splash" id="splash" aria-hidden="true">
+    <div class="rl-splash-mark"><img src="Revolink-logo.png" alt=""></div>
+    <div class="rl-splash-name">Revolink</div>
+    <div class="rl-splash-tag">Connecting Minds. Advancing Ideas.</div>
+  </div>
+
+  <div class="rl-app">
+
+    <!-- LEFT: sidebar -->
+    <aside class="rl-left" aria-label="Revolink menu">
+      <button class="rl-brand" type="button" data-view="home" aria-label="Revolink home"><img class="rl-logo" src="Revolink-logo.png" alt=""><span>Revolink</span></button>
+      <nav class="rl-nav" id="nav" aria-label="Main"></nav>
+      <div class="rl-subnav" aria-label="More">
+        <button class="rl-nitem" type="button" data-open-settings><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
+        <button class="rl-nitem" type="button" data-open-help><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg><span>Help &amp; support</span></button>
+        <button class="rl-nitem" type="button" data-open-about><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>About Revolink</span></button>
+      </div>
+      <a class="rl-back" href="Revolspace.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Revolspace website</a>
+    </aside>
+
+    <div class="rl-main">
+      <!-- TOP BAR -->
+      <header class="rl-topbar">
+        <button class="rl-brand" type="button" data-view="home" aria-label="Revolink home"><img class="rl-logo" src="Revolink-logo.png" alt=""><span>Revolink</span></button>
+        <div class="rl-tools">
+          <button class="rl-iconbtn" type="button" data-theme-toggle></button>
+          <span class="rl-sep" aria-hidden="true"></span>
+          <span class="rl-acct" id="acct"></span>
+        </div>
+      </header>
+
+      <div class="rl-cols">
+        <!-- CENTER: khali hai, naya design yahan aayega -->
+        <main class="rl-feedcol" id="center" aria-label="Main content"></main>
+
+        <!-- RIGHT -->
+        <aside class="rl-right" id="right" aria-label="Community"></aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- mobile -->
+  <nav class="rl-tabbar" id="tabbar" aria-label="Main"></nav>
+  <button class="rl-fab" type="button" data-compose aria-label="New post"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+
+  <!-- SIGN IN / APPLY -->
+  <dialog class="rl-modal" id="auth" aria-labelledby="auth-title">
+    <div class="rl-modal-top">
+      <h2 id="auth-title">Join Revolink</h2>
+      <button class="rl-x" type="button" id="auth-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="rl-tabs" role="tablist" aria-label="Account">
+      <button type="button" role="tab" id="tab-signin" data-tab="signin" aria-selected="true" aria-controls="panel-signin">Sign in</button>
+      <button type="button" role="tab" id="tab-apply" data-tab="apply" aria-selected="false" aria-controls="panel-apply">Apply to join</button>
+    </div>
+
+    <div id="panel-signin" role="tabpanel" aria-labelledby="tab-signin">
+      <button class="rl-google" type="button" id="google-btn">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        Continue with Google
+      </button>
+      <div class="rl-or">or use email</div>
+      <form class="rl-form" id="email-form">
+        <label>Email <input type="email" name="email" autocomplete="email" placeholder="you@gmail.com" required></label>
+        <label>Password <input type="password" name="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters" required></label>
+        <button class="rl-btn" type="submit">Sign in</button>
+      </form>
+      <p class="rl-note" style="margin-top:16px">Demo mode: nothing is stored and no real account is created.</p>
+    </div>
+
+    <div id="panel-apply" role="tabpanel" aria-labelledby="tab-apply" hidden>
+      <form class="rl-form" id="apply-form">
+        <label>Full name <input type="text" name="name" autocomplete="name" required></label>
+        <label>Email <input type="email" name="email" autocomplete="email" required></label>
+        <label>Main field of interest <select name="field" id="apply-field" required></select></label>
+        <label>What do you want to explore or build? <textarea name="about" minlength="20" placeholder="A few sentences about your interests, projects or questions" required></textarea></label>
+        <button class="rl-btn" type="submit">Send application</button>
+      </form>
+      <div class="rl-done" id="apply-done" hidden>
+        <h3>Application received</h3>
+        <p>The Revolink team reviews every application. Demo mode: nothing was sent.</p>
+        <button class="rl-btn ghost" type="button" data-close>Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ABOUT -->
+  <dialog class="rl-modal" id="about" aria-labelledby="about-title">
+    <div class="rl-modal-top">
+      <h2 id="about-title">About Revolink</h2>
+      <button class="rl-x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="rl-aboutbody" id="about-body"></div>
+  </dialog>
+
+  <!-- SETTINGS -->
+  <dialog class="rl-modal" id="settings" aria-labelledby="settings-title">
+    <div class="rl-modal-top">
+      <h2 id="settings-title">Settings</h2>
+      <button class="rl-x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="rl-aboutbody" id="settings-body"></div>
+  </dialog>
+
+  <!-- HELP & SUPPORT -->
+  <dialog class="rl-modal" id="help" aria-labelledby="help-title">
+    <div class="rl-modal-top">
+      <h2 id="help-title">Help &amp; support</h2>
+      <button class="rl-x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="rl-aboutbody" id="help-body"></div>
+  </dialog>
+
+  <div class="rl-toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="Revolink.js"></script>
+</body>
+</html>

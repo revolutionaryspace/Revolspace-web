@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Infinity Lab | Revolspace</title>
+  <meta name="description" content="Revolspace Infinity Lab: projects built by Revolspace.">
+  <meta name="theme-color" content="#000000">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="Revolspace.css">
+  <link rel="stylesheet" href="InfinityLab.css">
+</head>
+<body>
+  <header class="nav">
+    <a class="logo" href="Revolspace.html#home" aria-label="Revolspace home">
+      <span class="logo-img" role="img" aria-label="Revolspace logo"></span>
+    </a>
+    <nav aria-label="Main">
+      <a href="Revolspace.html#home"><span><i>Home</i></span></a>
+      <a href="Revolspace.html#what-we-do"><span><i>What We Do</i></span></a>
+      <a href="InfinityLab.html" aria-current="page"><span><i>Infinity Lab</i></span></a>
+      <a href="Revolink.html"><span><i>Revolink</i></span></a>
+      <a href="Revolspace.html#about"><span><i>About Us</i></span></a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="lab-head">
+      <div class="lab-head-text">
+        <h1>Revolspace Infinity Lab</h1>
+        <p>Projects built at Revolspace.</p>
+      </div>
+      <div class="lab-loop">
+        <canvas id="infinity" role="img" aria-label="Rotating 3D metal infinity symbol. Drag to turn it."></canvas>
+        <!-- agar WebGL na chale to ye simple infinity dikhega -->
+        <svg class="loop-fallback" viewBox="0 0 400 200" aria-hidden="true">
+          <path class="loop-base" d="M200 100 C250 30 360 30 360 100 C360 170 250 170 200 100 C150 30 40 30 40 100 C40 170 150 170 200 100 Z"/>
+        </svg>
+      </div>
+    </section>
+
+    <section class="projects" id="projects" aria-label="Projects">
+      <div class="wrap">
+        <div class="project-grid">
+          <!-- PROJECT CARD: copy-paste karke apne projects banao.
+               1) .thumb-empty div ki jagah: <img src="projects/naam.jpg" alt="project ka naam" loading="lazy">
+               2) href="#" ki jagah project ka link, Category / year / title / description badlo.
+               3) Pehla card "featured" hai (badi row). Use normal banana ho to class se "featured" hata do. -->
+          <a class="project featured" href="#">
+            <div class="thumb thumb-empty" aria-hidden="true"></div>
+            <div class="project-body">
+              <div class="project-meta"><span class="tag">Category</span><span class="year">2026</span></div>
+              <h3>Project title</h3>
+              <p>Short description of the project goes here. Two lines work best.</p>
+              <span class="project-link">View project <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </div>
+          </a>
+          <a class="project" href="#">
+            <div class="thumb thumb-empty" aria-hidden="true"></div>
+            <div class="project-body">
+              <div class="project-meta"><span class="tag">Category</span><span class="year">2026</span></div>
+              <h3>Project title</h3>
+              <p>Short description of the project goes here. Two lines work best.</p>
+              <span class="project-link">View project <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </div>
+          </a>
+          <a class="project" href="#">
+            <div class="thumb thumb-empty" aria-hidden="true"></div>
+            <div class="project-body">
+              <div class="project-meta"><span class="tag">Category</span><span class="year">2026</span></div>
+              <h3>Project title</h3>
+              <p>Short description of the project goes here. Two lines work best.</p>
+              <span class="project-link">View project <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </div>
+          </a>
+          <a class="project" href="#">
+            <div class="thumb thumb-empty" aria-hidden="true"></div>
+            <div class="project-body">
+              <div class="project-meta"><span class="tag">Category</span><span class="year">2026</span></div>
+              <h3>Project title</h3>
+              <p>Short description of the project goes here. Two lines work best.</p>
+              <span class="project-link">View project <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </div>
+          </a>
+          <a class="project" href="#">
+            <div class="thumb thumb-empty" aria-hidden="true"></div>
+            <div class="project-body">
+              <div class="project-meta"><span class="tag">Category</span><span class="year">2026</span></div>
+              <h3>Project title</h3>
+              <p>Short description of the project goes here. Two lines work best.</p>
+              <span class="project-link">View project <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </div>
+          </a>
+          <a class="project" href="#">
+            <div class="thumb thumb-empty" aria-hidden="true"></div>
+            <div class="project-body">
+              <div class="project-meta"><span class="tag">Category</span><span class="year">2026</span></div>
+              <h3>Project title</h3>
+              <p>Short description of the project goes here. Two lines work best.</p>
+              <span class="project-link">View project <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </div>
+          </a>
+          <a class="project" href="#">
+            <div class="thumb thumb-empty" aria-hidden="true"></div>
+            <div class="project-body">
+              <div class="project-meta"><span class="tag">Category</span><span class="year">2026</span></div>
+              <h3>Project title</h3>
+              <p>Short description of the project goes here. Two lines work best.</p>
+              <span class="project-link">View project <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+    <section class="section youtube" aria-labelledby="yt-title">
+      <div class="wrap reveal">
+        <h2 id="yt-title">Watch Revolspace on YouTube</h2>
+        <p>Space, science and technology, explained through visual storytelling.</p>
+        <a class="button yt" href="https://www.youtube.com/results?search_query=Revolspace" target="_blank" rel="noopener">
+          <svg class="yt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          Visit our YouTube <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a class="footer-brand" href="Revolspace.html#home">Revolspace</a>
+        <p>Science, space and technology media brand.</p>
+        <div style="margin-top:28px;max-width:440px">
+          <h2>What is Revolink?</h2>
+          <p>Revolink is a modern social platform built around communities, ideas, and the freedom of expression. It brings together diverse voices and perspectives, creating an environment where people can explore interests, exchange ideas, and be part of something beyond their individual circles. Revolink aims to redefine how people experience digital communities.</p>
+          <p style="margin-top:10px;color:#fff">Coming Soon — Stay Tuned.</p>
+        </div>
+      </div>
+      <nav aria-label="Footer">
+        <h2>Explore</h2>
+        <a href="Revolspace.html#home">Home</a>
+        <a href="Revolspace.html#what-we-do">What We Do</a>
+        <a href="InfinityLab.html">Infinity Lab</a>
+        <a href="Revolink.html">Revolink</a>
+        <a href="Revolspace.html#about">About Us</a>
+      </nav>
+      <div>
+        <h2>Connect</h2>
+        <a href="https://www.youtube.com/results?search_query=Revolspace" target="_blank" rel="noopener">YouTube</a>
+        <a href="mailto:revolutionaryspace.media@gmail.com">revolutionaryspace.media@gmail.com</a>
+      </div>
+    </div>
+    <p class="wrap copyright">&copy; 2026 Revolspace. All rights reserved.</p>
+  </footer>
+
+  <script src="InfinityLab.js"></script>
+  <script src="maintenance.js"></script>
+</body>
+</html>
