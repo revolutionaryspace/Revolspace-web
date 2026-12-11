@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Revolspace | Science, Engineering and Future Technology</title>
+  <meta name="description" content="Exploring the science, engineering and technologies shaping humanity's future.">
+  <meta name="theme-color" content="#000000">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="Revolspace.css">
+</head>
+<body>
+  <header class="nav">
+    <a class="logo" href="#home" aria-label="Revolspace home">
+      <span class="logo-img" role="img" aria-label="Revolspace logo"></span>
+    </a>
+    <nav aria-label="Main">
+      <!-- href="#" ki jagah baad mein apne page/link daal dena -->
+      <a href="#home"><span><i>Home</i></span></a>
+      <a href="#what-we-do"><span><i>What We Do</i></span></a>
+      <a href="InfinityLab.html" title="Revolspace Infinity Lab"><span><i>Infinity Lab</i></span></a>
+      <a href="Revolink.html"><span><i>Revolink</i></span></a>
+      <a href="#about"><span><i>About Us</i></span></a>
+    </nav>
+  </header>
+
+  <main>
+  <section class="hero" id="home">
+    <canvas id="earth" role="img" aria-label="Rotating view of Earth from space. Drag to turn it."></canvas>
+    <div class="hero-text">
+      <h1><span class="line">Revolspace is a science, space,</span> <span class="line">technology media brand.</span></h1>
+      <p>Revolspace explores space, engineering and technology, and explains difficult ideas through visual storytelling.</p>
+      <div class="actions">
+        <a class="button" href="InfinityLab.html">Explore Lab <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="button ghost" href="Revolink.html">Chat in community <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+    </div>
+    <p class="credit">Earth textures: <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (resized and merged by three.js)</p>
+  </section>
+
+  <section class="section" id="what-we-do" aria-labelledby="what-title">
+    <div class="wrap">
+      <div class="what-grid">
+        <div class="saturn-wrap reveal">
+          <canvas id="saturn" role="img" aria-label="Rotating view of Saturn and its rings. Drag to turn it."></canvas>
+          <p class="saturn-credit">Saturn textures: <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+        </div>
+        <div>
+          <header class="reveal">
+            <h2 id="what-title">What We Do</h2>
+            <p class="lead">At Revolspace, we explore and explain the fascinating world of science, space, engineering and emerging technologies.</p>
+          </header>
+          <p class="label reveal">Our work focuses on</p>
+          <ul class="services">
+            <li class="service reveal">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10" ry="3.4" transform="rotate(-24 12 12)"/></svg>
+              <div><h3>Explore Space</h3>
+              <p>Discover the universe, planets, galaxies and space exploration.</p></div>
+            </li>
+            <li class="service reveal">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 10a1.5 1.5 0 0 0 1.3 2h11.4A1.5 1.5 0 0 0 19 19l-5-10V3M7.5 15h9"/></svg>
+              <div><h3>Explain Science</h3>
+              <p>Make complex scientific concepts easier to understand.</p></div>
+            </li>
+            <li class="service reveal">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M6 18V7M18 18V7M6 7Q12 16 18 7M9 10.4V18M12 11.5V18M15 10.4V18"/></svg>
+              <div><h3>Show Engineering</h3>
+              <p>Explore remarkable engineering and technological innovations.</p></div>
+            </li>
+            <li class="service reveal">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>
+              <div><h3>Discover Technology</h3>
+              <p>Understand AI, robotics, semiconductors and emerging technologies.</p></div>
+            </li>
+            <li class="service reveal">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.5 9.5v5l4-2.5z"/></svg>
+              <div><h3>Visual Storytelling</h3>
+              <p>Turn complex ideas into engaging visual experiences.</p></div>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div class="approach reveal">
+        <h3>Our approach</h3>
+        <ol><li>Explore</li><li>Understand</li><li>Discover</li><li>Innovate</li></ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section about" id="about" aria-labelledby="about-title">
+    <div class="wrap">
+      <div class="about-grid">
+        <header class="about-copy reveal">
+          <h2 id="about-title">About Revolspace</h2>
+          <p class="statement">Revolspace is a science, space and technology media brand dedicated to exploring the universe, understanding complex scientific ideas, and discovering the engineering and technologies shaping our future.</p>
+          <p class="intro">Through visual storytelling, informative content and scientific exploration, Revolspace aims to make complex ideas easier to understand and inspire curiosity about the world beyond what we know.</p>
+        </header>
+        <div class="mars-wrap reveal">
+        <canvas id="mars" role="img" aria-label="Rotating view of Mars. Drag to turn it."></canvas>
+        <p class="mars-credit">Mars map: <a href="https://planetpixelemporium.com/planets.html">Planet Pixel Emporium</a> (NASA data)</p>
+      </div>
+      </div>
+      <div class="focus-block reveal">
+        <h3>Our focus</h3>
+        <ul class="focus">
+            <li>Space &amp; Astronomy</li>
+            <li>Science &amp; Discoveries</li>
+            <li>Engineering &amp; Innovation</li>
+            <li>Artificial Intelligence &amp; Robotics</li>
+            <li>Future Technologies</li>
+          </ul>
+      </div>
+      <blockquote class="vision reveal">
+        <span>Our vision</span>
+        <p>To build a platform where curiosity meets science, engineering and innovation.</p>
+      </blockquote>
+    </div>
+  </section>
+
+  <section class="section youtube" aria-labelledby="yt-title">
+    <div class="wrap reveal">
+      <h2 id="yt-title">Watch Revolspace on YouTube</h2>
+      <p>Space, science and technology, explained through visual storytelling.</p>
+      <!-- YouTube channel ka link yahan badlo (footer mein bhi) -->
+      <a class="button yt" href="https://www.youtube.com/results?search_query=Revolspace" target="_blank" rel="noopener">
+        <svg class="yt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        Visit our YouTube <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+  </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a class="footer-brand" href="#home">Revolspace</a>
+        <p>Science, space and technology media brand.</p>
+        <div style="margin-top:28px;max-width:440px">
+          <h2>What is Revolink?</h2>
+          <p>Revolink is a modern social platform built around communities, ideas, and the freedom of expression. It brings together diverse voices and perspectives, creating an environment where people can explore interests, exchange ideas, and be part of something beyond their individual circles. Revolink aims to redefine how people experience digital communities.</p>
+          <p style="margin-top:10px;color:#fff">Coming Soon — Stay Tuned.</p>
+        </div>
+      </div>
+      <nav aria-label="Footer">
+        <h2>Explore</h2>
+        <a href="#home">Home</a>
+        <a href="#what-we-do">What We Do</a>
+        <a href="InfinityLab.html">Infinity Lab</a>
+        <a href="Revolink.html">Revolink</a>
+        <a href="#about">About Us</a>
+      </nav>
+      <div>
+        <h2>Connect</h2>
+        <a href="https://www.youtube.com/results?search_query=Revolspace" target="_blank" rel="noopener">YouTube</a>
+        <a href="mailto:revolutionaryspace.media@gmail.com">revolutionaryspace.media@gmail.com</a>
+      </div>
+    </div>
+    <p class="wrap copyright">&copy; 2026 Revolspace. All rights reserved.</p>
+  </footer>
+
+  <script src="mars-texture.js"></script>
+  <script src="Revolspace.js"></script>
+  <script src="maintenance.js"></script>
+</body>
+</html>
