@@ -8,10 +8,10 @@ a:focus-visible { outline:2px solid #8fc0ff; outline-offset:4px; }
 
 /* ===== LOGO SETTINGS ===== */
 .logo-img {
-  width:104px;                         /* chaudai (width) - logo bada/chota karne ke liye badlo */
-  height:104px;                        /* lambai (height) */
+  width:150px;                         /* chaudai (width) - logo bada/chota karne ke liye badlo */
+  height:150px;                        /* lambai (height) */
   background-color:transparent;        /* peeche koi rang nahi, logo clean dikhega */
-  background-image:url("Monochrome Saturn Ring Emblem.png");    /* apni logo file ka naam */
+  background-image:url("revolspace.logo.png");    /* apni logo file ka naam */
   background-size:contain;             /* poori image dikhe, khinche nahi */
   background-position:center;
   background-repeat:no-repeat;
@@ -253,3 +253,184 @@ html { scroll-padding-top:76px; }
   html { scroll-padding-top:64px; }
 }
 @media (prefers-reduced-motion:reduce) { .nav, .nav .logo-img { transition:none; } }
+
+/* ===== HOME HERO: BLUEPRINT BG + TECHY FONTS + MARS ROVER ===== */
+.hero {
+  background-color:#0052d9;
+  background-image:
+    radial-gradient(ellipse at 50% 45%, rgba(40,130,255,.55), transparent 70%),
+    linear-gradient(rgba(120,190,255,.55) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120,190,255,.55) 1px, transparent 1px),
+    linear-gradient(rgba(120,190,255,.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120,190,255,.2) 1px, transparent 1px);
+  background-size:100% 100%, 130px 130px, 130px 130px, 26px 26px, 26px 26px;  /* 130px = bada grid, 26px = chota grid */
+}
+.hero::after { background:linear-gradient(transparent, #000 96%); }
+
+.hero-text { max-width:min(52vw, 660px); text-shadow:0 2px 18px rgba(0,30,110,.55); }
+.hero h1 { font-family:"Orbitron", "Space Grotesk", system-ui, sans-serif; font-weight:700; font-size:clamp(1.7rem, 2.6vw, 3rem); line-height:1.22; letter-spacing:.02em; text-transform:uppercase; }
+.hero .line { display:inline; white-space:normal; }
+.hero-text p { font-family:"Share Tech Mono", ui-monospace, Consolas, monospace; max-width:480px; color:rgba(255,255,255,.88); font-size:1.02rem; letter-spacing:.02em; }
+.hero .button { font-family:"Orbitron", "Space Grotesk", sans-serif; font-size:.78rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase; border-radius:2px; background:#fff; border-color:#fff; color:#0040b0; }
+.hero .button.ghost { background:rgba(0,40,140,.25); border-color:rgba(255,255,255,.7); color:#fff; }
+.hero .button.ghost:hover, .hero .button.ghost:focus-visible { color:#0040b0; }
+
+.nav nav { font-family:"Orbitron", "Space Grotesk", sans-serif; font-size:.74rem; font-weight:500; letter-spacing:.12em; text-transform:uppercase; }
+
+.rover { position:absolute; z-index:1; right:3vw; top:50%; width:min(48vw, 780px); height:auto; pointer-events:none; user-select:none;
+  filter:drop-shadow(0 0 18px rgba(170,215,255,.55));
+  transform:translateY(calc(-50% + var(--p, 0) * 22vh)) scale(calc(1 + var(--p, 0) * .12));
+  animation:roverFloat 6s ease-in-out infinite; }
+@keyframes roverFloat { 0%,100% { translate:0 -8px; } 50% { translate:0 8px; } }
+.blueprint-marks { position:absolute; inset:86px 3vw 56px; border:1px solid rgba(255,255,255,.35); pointer-events:none; }
+.blueprint-marks::before, .blueprint-marks::after { content:""; position:absolute; width:18px; height:18px; border:2px solid #fff; }
+.blueprint-marks::before { top:-2px; left:-2px; border-right:0; border-bottom:0; }
+.blueprint-marks::after { bottom:-2px; right:-2px; border-left:0; border-top:0; }
+
+@media (max-width:800px) {
+  .hero-text { max-width:520px; }
+  .hero h1 { font-size:1.35rem; }
+  .hero-text p { font-size:.9rem; }
+  .rover { right:50%; top:19%; width:min(92vw, 520px); transform:translate(50%, calc(var(--p, 0) * 10vh)); }
+  .blueprint-marks { inset:76px 14px 24px; }
+}
+@media (prefers-reduced-motion:reduce) { .rover { animation:none; } }
+
+.nav nav { color:rgba(255,255,255,.88); }
+
+/* ===== 3D MARS ROVER (asli 3D model, drag karke ghumao) ===== */
+.rover3d { position:absolute; z-index:1; right:1vw; top:50%; width:min(56vw, 900px); aspect-ratio:3 / 2; display:none; cursor:grab; touch-action:pan-y;
+  transform:translateY(calc(-46% + var(--p, 0) * 22vh)) scale(calc(1 + var(--p, 0) * .12)); }
+.rover3d.ready { display:block; }
+.rover3d:active { cursor:grabbing; }
+.hero.has3d .rover { display:none; }
+@media (max-width:800px) { .rover3d { right:50%; top:21%; width:min(100vw, 560px); transform:translate(50%, calc(var(--p, 0) * 10vh)); } }
+
+/* ===== NAVBAR UPAR (bade logo ki wajah se links neeche aa rahe the) ===== */
+.nav { align-items:flex-start; }
+.nav nav { margin-top:22px; transition:margin .35s ease; }
+.nav.scrolled { align-items:center; }
+.nav.scrolled nav { margin-top:0; }
+@media (max-width:800px) { .nav nav { margin-top:0; } }
+/* ===== LOGO: BADA + UPAR (khali transparent jagah crop kar di) ===== */
+.nav { align-items:center; padding-top:10px; padding-bottom:10px; }
+.nav nav { margin-top:0; }
+.nav .logo-img {
+  background-image:url("revolspace_logo_crop.png");  /* nayi cropped logo file */
+  width:260px;                         /* logo bada/chota karna ho to sirf ye badlo */
+  height:auto; aspect-ratio:846 / 330; /* height apne aap sahi rahegi */
+}
+.nav.scrolled { padding-top:6px; padding-bottom:6px; }
+.nav.scrolled .logo-img { width:140px; height:auto; }
+.blueprint-marks { top:120px; }        /* frame logo ke neeche se shuru ho */
+html { scroll-padding-top:70px; }
+@media (max-width:800px) {
+  .nav { padding-top:8px; padding-bottom:8px; }
+  .nav .logo-img { width:150px; height:auto; }
+  .nav.scrolled .logo-img { width:110px; height:auto; }
+  .blueprint-marks { top:82px; }
+}
+
+/* ===== SECTION BACKGROUND v2: dark blueprint (hero ke blueprint ka dark version) + vignette ===== */
+.section { position:relative; overflow:hidden; }
+.section > .wrap { position:relative; z-index:1; }
+#what-we-do, .about, .youtube {
+  background:
+    radial-gradient(ellipse 55% 50% at var(--spot, 25%) 48%, rgba(210,215,225,.08), transparent 72%),
+    linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(#020305, #070a10 50%, #020305);
+}
+.about { --spot:75%; }
+.youtube { --spot:50%; }
+/* kinare kaale mein ghul jaate hain, taaki sections ek se doosre mein smooth jaayein */
+.section::after { content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
+  background:linear-gradient(#000, transparent 16%, transparent 84%, #000), radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,.6)); }
+/* upar section tag (engineering drawing title block) - .wrap ke andar, taaki hero ki neeli line se na takraye */
+.section > .wrap::before, .section > .wrap::after { position:absolute; left:0; right:0; top:-92px; pointer-events:none; font:.72rem "Share Tech Mono", ui-monospace, monospace; letter-spacing:.22em; text-transform:uppercase; }
+.section > .wrap::before { padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,.14); color:rgba(255,255,255,.62); }
+.section > .wrap::after { text-align:right; color:rgba(255,255,255,.35); content:"REVOLSPACE  //  TECH + ENGINEERING"; }
+#what-we-do > .wrap::before { content:"[ 01 ]  WHAT WE DO"; }
+.about > .wrap::before { content:"[ 02 ]  ABOUT"; }
+.youtube > .wrap::before { content:"[ 03 ]  CHANNEL"; }
+@media (max-width:800px) { .section > .wrap::after { display:none; } .section > .wrap::before { top:-54px; font-size:.64rem; } }
+
+/* ===== 3D tech models (chip + GPU) ===== */
+.tech3d-wrap { display:flex; flex-direction:column; align-items:center; }
+.tech3d { display:block; width:100%; max-width:640px; aspect-ratio:4 / 3; cursor:grab; touch-action:pan-y; opacity:0; transition:opacity 1.2s ease; }
+.tech3d.ready { opacity:1; }
+.tech3d:active { cursor:grabbing; }
+.tech3d-hint { margin-top:2px; font:.68rem "Share Tech Mono", ui-monospace, monospace; letter-spacing:.16em; text-transform:uppercase; color:#5f6878; }
+@media (max-width:800px) { .tech3d { max-width:460px; } }
+
+
+/* ===== SAARE FONTS TECHY (home page jaise): Orbitron = headings/buttons, Share Tech Mono = text ===== */
+body { font-family:"Share Tech Mono", ui-monospace, Consolas, monospace; }
+h2, h3, .footer h2, .footer-brand, .button, .focus li, .approach li, .vision span, .section .vision p, .section p.label, .service h3 {
+  font-family:"Orbitron", "Space Grotesk", system-ui, sans-serif; }
+h2, #what-we-do h2, .about h2 { font-size:clamp(1.6rem, 2.6vw, 2.6rem); font-weight:700; line-height:1.2; letter-spacing:.03em; text-transform:uppercase; }
+h3, .service h3 { font-size:.98rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
+.section .statement { font-family:"Share Tech Mono", ui-monospace, monospace; font-size:clamp(1.1rem, 1.5vw, 1.35rem); font-weight:400; line-height:1.6; letter-spacing:.01em; }
+#what-we-do .lead, .section .intro, .service p, .footer p, .footer a { font-family:"Share Tech Mono", ui-monospace, monospace; letter-spacing:.02em; }
+.focus li, .approach li { font-size:.9rem; font-weight:500; letter-spacing:.07em; text-transform:uppercase; }
+.approach li { font-size:clamp(.95rem, 1.5vw, 1.2rem); }
+.section .vision p { font-size:clamp(1.15rem, 2.1vw, 1.8rem); font-weight:600; line-height:1.4; letter-spacing:.04em; text-transform:uppercase; }
+.section p.label, .focus-block h3, .vision span { font-size:.78rem; font-weight:500; letter-spacing:.2em; text-transform:uppercase; }
+.button { font-size:.78rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase; border-radius:2px; }
+.footer-brand { font-size:1.15rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+.footer h2 { font-size:.82rem; letter-spacing:.18em; }
+
+
+/* ===== WHAT WE DO v2: upar heading row, neeche chip "figure" + 5 spec cards ===== */
+.what-head { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px 64px; align-items:end; margin-bottom:56px; }
+#what-we-do .what-head .lead { margin:0; max-width:560px; }
+.what-body { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:32px; align-items:stretch; }
+.what-fig { position:relative; margin:0; justify-content:center; padding:22px 12px 12px; border:1px solid rgba(255,255,255,.1);
+  background:radial-gradient(ellipse at 50% 45%, rgba(255,255,255,.06), rgba(255,255,255,.01) 70%); }
+.what-fig::before { content:""; position:absolute; inset:-1px; pointer-events:none;     /* chaaron kone ke brackets */
+  --c:linear-gradient(#cfd5de,#cfd5de);
+  background:var(--c) 0 0/16px 1px no-repeat, var(--c) 0 0/1px 16px no-repeat, var(--c) 100% 0/16px 1px no-repeat, var(--c) 100% 0/1px 16px no-repeat,
+             var(--c) 0 100%/16px 1px no-repeat, var(--c) 0 100%/1px 16px no-repeat, var(--c) 100% 100%/16px 1px no-repeat, var(--c) 100% 100%/1px 16px no-repeat; }
+.what-fig .tech3d-hint { align-self:stretch; margin-top:6px; padding:10px 6px 0; border-top:1px solid rgba(255,255,255,.1); text-align:left; }
+.what-list { display:flex; flex-direction:column; }
+#what-we-do .what-list p.label { margin:0 0 14px; }
+.services { display:grid; grid-template-columns:1fr 1fr; gap:14px; flex:1; }
+.services > .service { position:relative; flex-direction:column; align-items:flex-start; gap:12px; padding:22px 20px; border:1px solid rgba(255,255,255,.11); background:rgba(6,9,14,.74); }
+.services > .service:last-child { grid-column:1 / -1; flex-direction:row; align-items:center; gap:20px; border:1px solid rgba(255,255,255,.11); }
+.service .num { position:absolute; top:14px; right:16px; font:.72rem "Share Tech Mono", ui-monospace, monospace; letter-spacing:.18em; color:rgba(255,255,255,.45); }
+.services > .service:not(.hidden):hover { transform:translateY(-4px); border-color:rgba(143,192,255,.5); }
+.approach li small { display:block; margin-bottom:8px; font:.72rem "Share Tech Mono", ui-monospace, monospace; letter-spacing:.2em; color:rgba(255,255,255,.5); }
+@media (max-width:900px) {
+  .what-head, .what-body { grid-template-columns:1fr; gap:20px; }
+  .what-head { margin-bottom:32px; }
+  .services { grid-template-columns:1fr; }
+  .services > .service:last-child { flex-direction:column; align-items:flex-start; }
+}
+
+
+/* ===== PROFESSIONAL ENGINEERING THEME: neeli/glow wali hover effects hata di, ab neutral (safed-grey), saaf aur sakht ===== */
+a:focus-visible { outline-color:#fff; }
+.nav nav a::after { background:linear-gradient(90deg, transparent, #fff, transparent); box-shadow:none; }
+#what-we-do::before { background:linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent); box-shadow:none; }
+#what-we-do p.label, #what-we-do .approach h3, .focus-block h3, .vision span { color:rgba(255,255,255,.55); }
+.icon { stroke:#e8ecf1; }
+.service::before { background:linear-gradient(90deg, rgba(255,255,255,.06), transparent 80%); }
+.service::after { background:#fff; box-shadow:none; }
+.service:hover h3 { color:#fff; }
+.services > .service:not(.hidden):hover { border-color:rgba(255,255,255,.45); background:rgba(14,18,25,.85); }
+.service:hover .icon { stroke:#fff; background:rgba(255,255,255,.08); box-shadow:none; transform:none; }
+.service:hover .icon * { animation:none; }
+.approach li::before { background:#e8ecf1; box-shadow:none; }
+.approach li::after { background:linear-gradient(90deg, #fff, transparent); }
+.approach li:hover { color:#fff; transform:translateY(-3px); }
+.approach li:hover::before { transform:scale(1.4); box-shadow:none; }
+.focus li::before { background:linear-gradient(90deg, #fff, transparent); }
+.footer-grid a:hover { color:#fff; }
+.youtube .button:hover, .youtube .button:focus-visible { border-color:#e62117; box-shadow:0 10px 28px rgba(230,33,23,.28); }
+
+/* ===== HERO BUTTONS: hover par blue ki jagah white ===== */
+.hero .button::before { background:#fff; }
+.hero .button:not(.ghost):hover::before, .hero .button:not(.ghost):focus-visible::before { background:#dfe6f2; }
+.hero .button:hover, .hero .button:focus-visible { border-color:#fff; box-shadow:0 10px 28px rgba(255,255,255,.18); }
