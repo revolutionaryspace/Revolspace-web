@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Infinity Lab | Revolspace</title>
-  <meta name="description" content="Revolspace Infinity Lab: projects built by Revolspace.">
+  <meta name="description" content="Revolspace Infinity Lab: engineering projects, prototypes and experiments built by Revolspace.">
   <meta name="theme-color" content="#000000">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=Orbitron:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="Revolspace.css">
   <link rel="stylesheet" href="InfinityLab.css">
 </head>
@@ -27,28 +27,33 @@
   </header>
 
   <main>
-    <section class="lab-head">
-      <div class="lab-head-text">
-        <h1>Revolspace Infinity Lab</h1>
-        <p>Projects built at Revolspace.</p>
-      </div>
-      <div class="lab-loop">
-        <canvas id="infinity" role="img" aria-label="Rotating 3D metal infinity symbol. Drag to turn it."></canvas>
-        <!-- agar WebGL na chale to ye simple infinity dikhega -->
-        <svg class="loop-fallback" viewBox="0 0 400 200" aria-hidden="true">
-          <path class="loop-base" d="M200 100 C250 30 360 30 360 100 C360 170 250 170 200 100 C150 30 40 30 40 100 C40 170 150 170 200 100 Z"/>
-        </svg>
+    <section class="section lab-head" aria-labelledby="lab-title">
+      <div class="wrap lab-head-grid">
+        <div class="lab-head-text reveal">
+          <h1 id="lab-title">Revolspace Infinity Lab</h1>
+          <p>Projects, prototypes and engineering experiments built at Revolspace.</p>
+        </div>
+        <figure class="tech3d-wrap what-fig lab-fig reveal">
+          <canvas id="infinity" class="tech3d" role="img" aria-label="3D polished metal infinity symbol floating in air. Drag to rotate it."></canvas>
+          <!-- agar WebGL na chale to ye simple infinity dikhega -->
+          <svg class="loop-fallback" viewBox="0 0 400 200" aria-hidden="true">
+            <path d="M200 100 C250 30 360 30 360 100 C360 170 250 170 200 100 C150 30 40 30 40 100 C40 170 150 170 200 100 Z"/>
+          </svg>
+          <figcaption class="tech3d-hint">FIG. 01 &mdash; Infinity Loop // Drag to rotate</figcaption>
+        </figure>
       </div>
     </section>
 
-    <section class="projects" id="projects" aria-label="Projects">
+    <section class="section projects" id="projects" aria-label="Projects">
       <div class="wrap">
         <div class="project-grid">
           <!-- PROJECT CARD: copy-paste karke apne projects banao.
-               1) .thumb-empty div ki jagah: <img src="projects/naam.jpg" alt="project ka naam" loading="lazy">
-               2) href="#" ki jagah project ka link, Category / year / title / description badlo.
+               1) Image lagani ho to <div class="thumb thumb-empty" aria-hidden="true"></div> ki jagah ye likho:
+                  <div class="thumb"><img src="projects/naam.jpg" alt="project ka naam" loading="lazy"></div>
+               2) href="#" ki jagah project ka link, number / Category / year / title / description badlo.
                3) Pehla card "featured" hai (badi row). Use normal banana ho to class se "featured" hata do. -->
-          <a class="project featured" href="#">
+          <a class="project featured reveal" href="#">
+            <span class="num">01</span>
             <div class="thumb thumb-empty" aria-hidden="true"></div>
             <div class="project-body">
               <div class="project-meta"><span class="tag">Category</span><span class="year">2026</span></div>
@@ -57,7 +62,8 @@
               <span class="project-link">View project <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
             </div>
           </a>
-          <a class="project" href="#">
+          <a class="project reveal" href="#">
+            <span class="num">02</span>
             <div class="thumb thumb-empty" aria-hidden="true"></div>
             <div class="project-body">
               <div class="project-meta"><span class="tag">Category</span><span class="year">2026</span></div>
@@ -66,7 +72,8 @@
               <span class="project-link">View project <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
             </div>
           </a>
-          <a class="project" href="#">
+          <a class="project reveal" href="#">
+            <span class="num">03</span>
             <div class="thumb thumb-empty" aria-hidden="true"></div>
             <div class="project-body">
               <div class="project-meta"><span class="tag">Category</span><span class="year">2026</span></div>
@@ -75,7 +82,8 @@
               <span class="project-link">View project <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
             </div>
           </a>
-          <a class="project" href="#">
+          <a class="project reveal" href="#">
+            <span class="num">04</span>
             <div class="thumb thumb-empty" aria-hidden="true"></div>
             <div class="project-body">
               <div class="project-meta"><span class="tag">Category</span><span class="year">2026</span></div>
@@ -84,7 +92,8 @@
               <span class="project-link">View project <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
             </div>
           </a>
-          <a class="project" href="#">
+          <a class="project reveal" href="#">
+            <span class="num">05</span>
             <div class="thumb thumb-empty" aria-hidden="true"></div>
             <div class="project-body">
               <div class="project-meta"><span class="tag">Category</span><span class="year">2026</span></div>
@@ -93,7 +102,8 @@
               <span class="project-link">View project <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
             </div>
           </a>
-          <a class="project" href="#">
+          <a class="project reveal" href="#">
+            <span class="num">06</span>
             <div class="thumb thumb-empty" aria-hidden="true"></div>
             <div class="project-body">
               <div class="project-meta"><span class="tag">Category</span><span class="year">2026</span></div>
@@ -102,7 +112,8 @@
               <span class="project-link">View project <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
             </div>
           </a>
-          <a class="project" href="#">
+          <a class="project reveal" href="#">
+            <span class="num">07</span>
             <div class="thumb thumb-empty" aria-hidden="true"></div>
             <div class="project-body">
               <div class="project-meta"><span class="tag">Category</span><span class="year">2026</span></div>
@@ -114,10 +125,12 @@
         </div>
       </div>
     </section>
+
     <section class="section youtube" aria-labelledby="yt-title">
       <div class="wrap reveal">
         <h2 id="yt-title">Watch Revolspace on YouTube</h2>
-        <p>Space, science and technology, explained through visual storytelling.</p>
+        <p>Technology, engineering and innovation, explained through visual storytelling.</p>
+        <!-- YouTube channel ka link yahan badlo (footer mein bhi) -->
         <a class="button yt" href="https://www.youtube.com/results?search_query=Revolspace" target="_blank" rel="noopener">
           <svg class="yt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
           Visit our YouTube <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -130,7 +143,7 @@
     <div class="wrap footer-grid">
       <div>
         <a class="footer-brand" href="Revolspace.html#home">Revolspace</a>
-        <p>Science, space and technology media brand.</p>
+        <p>Technology, engineering and innovation media brand.</p>
         <div style="margin-top:28px;max-width:440px">
           <h2>What is Revolink?</h2>
           <p>Revolink is a modern social platform built around communities, ideas, and the freedom of expression. It brings together diverse voices and perspectives, creating an environment where people can explore interests, exchange ideas, and be part of something beyond their individual circles. Revolink aims to redefine how people experience digital communities.</p>
@@ -154,6 +167,9 @@
     <p class="wrap copyright">&copy; 2026 Revolspace. All rights reserved.</p>
   </footer>
 
+  <!-- script ka order zaroori hai: three.js -> Revolspace.js -> InfinityLab.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="Revolspace.js"></script>
   <script src="InfinityLab.js"></script>
   <script src="maintenance.js"></script>
 </body>
