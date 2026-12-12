@@ -382,8 +382,11 @@ function techStage(canvas, build) {
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false); camera.aspect = w / h;
+    if (camera.userData.fit) camera.userData.fit(w, h);   // model chahe to apni framing laga sakta hai (rocket full-screen flight)
+    camera.updateProjectionMatrix();
   };
+  camera.userData.resize = resize;
   addEventListener('resize', resize); resize();
   new IntersectionObserver(([e]) => visible = e.isIntersecting).observe(canvas);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -415,6 +418,11 @@ const rsV = (...a) => new THREE.Vector3(...a);
 const rsSeg = (parent, a, b, r1, r2, mat, n = 28) => {   // do points ke beech tapered cylinder
   const A = rsV(...a), B = rsV(...b), m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, A.distanceTo(B), n), mat);
   m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(rsV(0, 1, 0), B.clone().sub(A).normalize());
+  parent.add(m); return m;
+};
+const rsRing = (parent, c, d, R, t, mat) => {   // limb ke around rubber ring (axis = d)
+  const m = new THREE.Mesh(new THREE.TorusGeometry(R, t, 10, 36), mat);
+  m.position.set(...c); m.quaternion.setFromUnitVectors(rsV(0, 0, 1), rsV(...d).normalize());
   parent.add(m); return m;
 };
 const rsCable = (parent, pts, r, mat) => {
@@ -472,14 +480,20 @@ const rsRocket = () => techStage(document.getElementById('rocket3d'), ({ model, 
   part(new THREE.LatheGeometry(prof, 72), new THREE.MeshStandardMaterial({ map: skin(830, 0, 0), bumpMap: skin(830, 0, 0, true), bumpScale: .5, metalness: .2, roughness: .33 }), 5.86);
   part(new THREE.CylinderGeometry(r * 1.02, r * 1.02, .05, 72), dark, 5.88);               // fairing seam ring
   part(new THREE.CylinderGeometry(r * .95, r * .98, .32, 48), dark, .36);                  // thrust structure
-  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; rsSeg(R, [Math.cos(a) * r * .97, .2, Math.sin(a) * r * .97], [Math.cos(a) * r * .97, .52, Math.sin(a) * r * .97], .012, .012, steel, 6); }
+  for (let i = 0; i < 7; i++) { const rb = new THREE.Mesh(new THREE.TorusGeometry(r * 1.014, .01, 8, 72), steel); rb.rotation.x = Math.PI / 2; rb.position.y = 3.93 + i * .052; R.add(rb); }   // interstage ribs
+  { const a = Math.PI * .72, rw = new THREE.Mesh(new THREE.BoxGeometry(.05, 4.9, .08), new THREE.MeshStandardMaterial({ color: 0xc9ced6, metalness: .35, roughness: .5 }));   // cable raceway
+    rw.position.set(Math.cos(a) * (r + .018), 2.85, Math.sin(a) * (r + .018)); rw.rotation.y = -a; R.add(rw); }
 
-  // 9 engines: bell + pipes
-  const bell = []; for (let i = 0; i < 14; i++) { const t = i / 13; bell.push(new THREE.Vector2(.045 + .1 * Math.pow(t, 2.2), .32 - t * .32)); }
-  const bg = new THREE.LatheGeometry(bell, 28), bm = new THREE.MeshStandardMaterial({ color: 0x4a4339, metalness: 1, roughness: .38, side: THREE.DoubleSide });
+  // engine skirt + 9 engines: realistic bell nozzle (narrow throat, fast flare, rolled lip)
+  part(new THREE.CylinderGeometry(r * .985, r * .955, .15, 72, 1, true), dark, .3);
+  const bell = []; for (let i = 0; i <= 20; i++) { const t = i / 20; bell.push(new THREE.Vector2(.048 + .1 * (1 - Math.pow(1 - t, 2.6)), .38 - t * .38)); }
+  const bg = new THREE.LatheGeometry(bell, 36), bm = new THREE.MeshStandardMaterial({ color: 0x5b5044, metalness: 1, roughness: .34, side: THREE.DoubleSide });
+  const lipG = new THREE.TorusGeometry(.148, .008, 8, 36), inner = new THREE.MeshStandardMaterial({ color: 0x1a1613, metalness: .6, roughness: .6 });
   for (let i = 0; i < 9; i++) {
-    const a = i / 8 * Math.PI * 2, x = i ? Math.cos(a) * .26 : 0, z = i ? Math.sin(a) * .26 : 0, m = new THREE.Mesh(bg, bm); m.position.set(x, .22, z); R.add(m);
-    rsSeg(R, [x, .22, z], [x * .8, .45, z * .8], .03, .03, steel, 8);
+    const a = i / 8 * Math.PI * 2, x = i ? Math.cos(a) * .26 : 0, z = i ? Math.sin(a) * .26 : 0, m = new THREE.Mesh(bg, bm); m.position.set(x, .14, z); R.add(m);
+    const lip = new THREE.Mesh(lipG, steel); lip.rotation.x = Math.PI / 2; lip.position.set(x, .14, z); R.add(lip);
+    const throat = new THREE.Mesh(new THREE.CylinderGeometry(.052, .052, .05, 16), inner); throat.position.set(x, .5, z); R.add(throat);
+    rsSeg(R, [x, .5, z], [x * .8, .62, z * .8], .026, .026, steel, 8);
   }
 
   // grid fins
@@ -491,27 +505,21 @@ const rsRocket = () => techStage(document.getElementById('rocket3d'), ({ model, 
     const hinge = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .44, 10), steel); hinge.position.set(.02, 0, 0); g.add(hinge);
     g.position.set(Math.cos(a) * (r + .02), 3.78, Math.sin(a) * (r + .02)); g.rotation.y = -a; R.add(g);
   }
-  // landing legs + piston strut
-  R.updateMatrixWorld(true);
-  for (let i = 0; i < 4; i++) {
-    const a = i * Math.PI / 2, p = new THREE.Group(); p.position.set(Math.cos(a) * r, 1.15, Math.sin(a) * r); p.rotation.y = -a; p.rotation.z = .42;
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(.09, 1.25, .16), dark); leg.position.y = -.6; p.add(leg);
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(.15, .17, .05, 20), steel); foot.position.y = -1.25; p.add(foot);
-    const pin = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .2, 12), steel); pin.rotation.x = Math.PI / 2; p.add(pin);
-    R.add(p); p.updateMatrixWorld(true);
-    const mid = R.worldToLocal(p.localToWorld(rsV(0, -.5, 0)));
-    rsSeg(R, [Math.cos(a) * r, 2.0, Math.sin(a) * r], [mid.x, mid.y, mid.z], .035, .035, steel, 10);
-    rsSeg(R, [Math.cos(a) * r, 2.0, Math.sin(a) * r], [(Math.cos(a) * r + mid.x) / 2, (2.0 + mid.y) / 2, (Math.sin(a) * r + mid.z) / 2], .06, .06, dark, 10);
-  }
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; const m = new THREE.Mesh(new THREE.BoxGeometry(.08, .1, .08), dark); m.position.set(Math.cos(a) * r, 6.5, Math.sin(a) * r); R.add(m); }   // RCS
 
   // flame
   const flame = new THREE.Group(); flame.position.y = .1; R.add(flame);
+  const plumeTex = tex(8, 256, (g, w, h) => {   // top = tip (fades out), bottom = nozzle (bright)
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.4, 'rgba(255,255,255,.3)'); gr.addColorStop(.85, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,1)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
   const cone = (rad, len, color, op) => {
-    const m = new THREE.Mesh(new THREE.ConeGeometry(rad, len, 36, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    m.rotation.x = Math.PI; m.position.y = -len / 2; m.userData.noShadow = true; flame.add(m); return m;
+    const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24; pts.push(new THREE.Vector2(rad * (1 + .35 * Math.sin(t * Math.PI * .8)) * Math.pow(1 - t, .9) + .002, -t * len)); }
+    const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 40), new THREE.MeshBasicMaterial({ color, map: plumeTex, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.userData.noShadow = true; flame.add(m); return m;
   };
-  const fl = [cone(.45, 3, 0xff6a14, .42), cone(.3, 2.4, 0xffb347, .55), cone(.16, 1.8, 0xfff0c8, .75), cone(.07, 1.2, 0xffffff, .95)];
+  const fl = [cone(.5, 3.6, 0xff5a10, .5), cone(.34, 2.8, 0xffa040, .62), cone(.19, 2.1, 0xfff0c8, .8), cone(.08, 1.4, 0xffffff, 1)];
   const diamonds = [-.7, -1.2, -1.7, -2.15].map((y, i) => {
     const d = new THREE.Mesh(new THREE.SphereGeometry(.16 - i * .025, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe6b0, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false }));
     d.scale.y = 1.6; d.position.y = y; d.userData.noShadow = true; flame.add(d); return d;
@@ -520,11 +528,165 @@ const rsRocket = () => techStage(document.getElementById('rocket3d'), ({ model, 
   halo.scale.setScalar(3.8); halo.position.y = -.3; flame.add(halo);
   const lamp = new THREE.PointLight(0xff9a40, 3.2, 9); lamp.position.y = -.5; flame.add(lamp);
 
-  return t => {
-    R.position.y = 1.6 + Math.sin(t * 1.2) * .07;
+  // ================= SEMICONDUCTOR CHIP (rocket jaane ke baad yahan aati hai) =================
+  const SUB = 4.5, LID = 3.3;
+  const chipG = new THREE.Group(), chipT = new THREE.Group();
+  chipG.position.y = 4.1; chipG.scale.setScalar(.0001);
+  chipT.rotation.order = 'YXZ'; chipT.rotation.x = 1.15; chipG.add(chipT); model.add(chipG);
+
+  // package ke upar ka metal lid: REVOLSPACE engraved
+  const lidTex = bump => tex(1024, 1024, (g, w, h) => {
+    if (bump) { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); }
+    else {
+      const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#c9ced6'); gr.addColorStop(.5, '#9ca3ae'); gr.addColorStop(1, '#bfc5ce');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '40,46,56'},${Math.random() * .06})`; g.fillRect(0, Math.random() * h, w, 1 + Math.random() * 1.5); }   // brushed metal
+    }
+    const ink = bump ? '#1c1c1c' : '#14171d';
+    g.fillStyle = ink; g.strokeStyle = ink; g.lineWidth = 4; g.strokeRect(56, 56, w - 112, h - 112);
+    g.beginPath(); g.arc(112, 112, 16, 0, 7); g.fill();                                   // pin-1 marker
+    rsEmblem(g, w / 2, h * .30, 190);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `700 98px ${RS_FONT}`; g.fillText('REVOLSPACE', w / 2, h * .53);
+    g.fillRect(w * .2, h * .62, w * .6, 4);
+    g.font = '44px "Share Tech Mono", monospace'; g.fillText('SEMICONDUCTOR', w / 2, h * .70);
+    g.font = '30px "Share Tech Mono", monospace'; g.fillText('SPACE  ·  SCIENCE  ·  TECH', w / 2, h * .84);
+  }, !bump);
+
+  // substrate: copper traces + gold pads
+  const subTex = bump => tex(1024, 1024, (g, w, h) => {
+    g.fillStyle = bump ? '#808080' : '#0b1713'; g.fillRect(0, 0, w, h);
+    for (let side = 0; side < 4; side++) {
+      g.save(); g.translate(w / 2, h / 2); g.rotate(side * Math.PI / 2); g.translate(-w / 2, -h / 2);
+      for (let x = 150; x < w - 150; x += 11) {
+        const y0 = 36 + Math.random() * 44; g.fillStyle = bump ? '#b0b0b0' : 'rgba(176,132,56,.85)'; g.fillRect(x, y0, 4, 136 - y0);
+      }
+      for (let x = 100; x < w - 100; x += 22) { g.fillStyle = bump ? '#d0d0d0' : '#d9b058'; g.fillRect(x, 10, 12, 20); }
+      g.restore();
+    }
+  }, !bump);
+
+  const subSide = new THREE.MeshStandardMaterial({ color: 0x0f2a20, metalness: .2, roughness: .6 });
+  const subTop = new THREE.MeshStandardMaterial({ map: subTex(false), bumpMap: subTex(true), bumpScale: .8, metalness: .3, roughness: .5 });
+  const subBot = new THREE.MeshStandardMaterial({ color: 0x0a1612, metalness: .2, roughness: .65 });
+  const sub = new THREE.Mesh(new THREE.BoxGeometry(SUB, .16, SUB), [subSide, subSide, subTop, subBot, subSide, subSide]); chipT.add(sub);
+
+  const lidMetal = new THREE.MeshStandardMaterial({ color: 0xb8bec8, metalness: 1, roughness: .38 });
+  const lidTop = new THREE.MeshStandardMaterial({ map: lidTex(false), bumpMap: lidTex(true), bumpScale: 1.2, metalness: 1, roughness: .34 });
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(LID, .2, LID), [lidMetal, lidMetal, lidTop, lidMetal, lidMetal, lidMetal]); lid.position.y = .19; chipT.add(lid);
+
+  const ledM = new THREE.MeshStandardMaterial({ color: 0x0b1a2e, emissive: 0x57a6ff, emissiveIntensity: 1.6 });
+  const rimLed = new THREE.Mesh(new THREE.BoxGeometry(LID + .06, .03, LID + .06), ledM); rimLed.position.y = .1; rimLed.userData.noShadow = true; chipT.add(rimLed);   // lid ke neeche neeli roshni
+
+  // chhote SMD capacitors (kinaron par) + neeche solder balls (BGA)
+  const caps = [];
+  for (let i = -3; i <= 3; i++) { const p = i * .5; caps.push([p, .13, 1.95, 0], [p, .13, -1.95, 0], [1.95, .13, p, Math.PI / 2], [-1.95, .13, p, Math.PI / 2]); }
+  chipT.add(rsInst(new THREE.BoxGeometry(.22, .1, .12), new THREE.MeshStandardMaterial({ color: 0x8d7a52, metalness: .7, roughness: .4 }), caps));
+  const balls = []; for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) balls.push([(i - 9.5) * .21, -.125, (j - 9.5) * .21]);
+  chipT.add(rsInst(new THREE.SphereGeometry(.052, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd8dde4, metalness: 1, roughness: .3 }), balls));
+  const chipLight = new THREE.PointLight(0x57a6ff, 0, 10); chipLight.position.set(0, 4.1, 2.8); model.add(chipLight);
+
+  // ================= LAUNCH SEQUENCE =================
+  // ignition -> lift-off -> rocket poore page ke upar se gujar kar screen ke top se bahar -> uski jagah floating chip
+  const cv = document.getElementById('rocket3d'), wrap = cv.parentElement, hint = wrap.querySelector('.tech3d-hint');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const BASE_Y = 1.6, IGNITE = 2.2, FLIGHT = 4.4, MAX_FLIGHT = 9;
+  const DIST = camera.position.distanceTo(rsV(0, 3.7, 0)), VIS_H = 2 * Math.tan(camera.fov * Math.PI / 360) * DIST;   // screen par kitna world dikhta hai
+
+  // rocket ke flight ke time canvas poori screen par fail jata hai (clicks neeche ke page ko jate hain)
+  let full = false, ph = null, BW = 1, BH = 1;
+  const fitCam = () => {
+    if (!full) return;
+    const r = ph.getBoundingClientRect();
+    camera.aspect = BW / BH;                                           // pixel-scale wahi rehta hai jo dabbe mein tha
+    camera.setViewOffset(BW, BH, -r.left, -r.top, cv.clientWidth, cv.clientHeight);
+  };
+  camera.userData.fit = fitCam;
+  const goFull = () => {
+    const r = cv.getBoundingClientRect(); BW = r.width; BH = r.height;
+    ph = document.createElement('div'); ph.style.cssText = 'flex:none;width:' + BW + 'px;height:' + BH + 'px'; wrap.insertBefore(ph, cv);   // jagah khaali na ho
+    document.body.appendChild(cv);
+    Object.assign(cv.style, { position: 'fixed', left: '0', top: '0', width: document.documentElement.clientWidth + 'px', height: innerHeight + 'px', maxWidth: 'none', aspectRatio: 'auto', zIndex: '40', pointerEvents: 'none' });
+    full = true; camera.userData.resize();
+  };
+  const goNormal = () => {
+    full = false; camera.clearViewOffset();
+    ['position', 'left', 'top', 'width', 'height', 'maxWidth', 'aspectRatio', 'zIndex', 'pointerEvents'].forEach(p => cv.style[p] = '');
+    wrap.insertBefore(cv, ph); ph.remove(); ph = null; camera.userData.resize();
+  };
+
+  // launch ka dhuan / dust: zameen ke paas phailta hai
+  const cloudTex = tex(128, 128, (g, sz) => {
+    const gr = g.createRadialGradient(sz / 2, sz / 2, 0, sz / 2, sz / 2, sz / 2);
+    gr.addColorStop(0, 'rgba(235,238,245,.9)'); gr.addColorStop(.5, 'rgba(200,206,218,.4)'); gr.addColorStop(1, 'rgba(180,190,205,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, sz, sz);
+  });
+  const puffs = Array.from({ length: 20 }, (_, k) => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0xb9c1cd, transparent: true, opacity: 0, depthWrite: false }));
+    sp.userData = { a: k / 20 * Math.PI * 2 + Math.random() * .5, d: .7 + Math.random() * .9, delay: Math.random() * 2.4 };
+    model.add(sp); return sp;
+  });
+
+  let phase = 'ready', go = false, ign0 = 0, fly0 = 0, c0 = 0, accel = 2.6, P = 1;
+  const replay = () => {
+    chipG.scale.setScalar(.0001); chipLight.intensity = 0;
+    if (hint) hint.textContent = 'Drag to rotate';
+    R.position.set(0, BASE_Y, 0); phase = 'ready'; go = true;
+  };
+  if (!reduced) {
+    new IntersectionObserver(([e]) => { if (e.isIntersecting && e.intersectionRatio >= .25) go = true; }, { threshold: [.25, .5] }).observe(cv);
+    let pd = null;   // chip par click (drag nahi) = launch dobara
+    cv.addEventListener('pointerdown', e => { pd = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+    cv.addEventListener('pointerup', e => { if (pd && phase === 'done' && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) < 6 && performance.now() - pd.t < 400) replay(); pd = null; });
+  }
+
+  return (t, dt) => {
+    if (phase === 'ready' && go && !reduced) { phase = 'ignite'; ign0 = t; go = false; }
+    let k = 0, y = BASE_Y, shake = 0;                                    // k = flame strength
+    if (phase === 'ignite') {
+      const e = t - ign0, u = Math.min(e / IGNITE, 1);
+      k = u * u * .6; shake = u * .014;
+      if (e >= IGNITE) {                                                 // lift-off: canvas full-screen, itna chadhna hai ki screen ke top se bahar ho jaye
+        phase = 'fly'; fly0 = t; goFull();
+        P = BH / VIS_H; const topY = 3.7 + (ph.getBoundingClientRect().top + BH / 2) / P;
+        accel = 2 * (Math.max(topY + 4.4, 14) - BASE_Y) / (FLIGHT * FLIGHT);
+      }
+    } else if (phase === 'fly') {
+      const f = t - fly0;
+      y = BASE_Y + .5 * accel * f * f;
+      k = .6 + Math.min(f / 1.6, 1) * .65; shake = .008 * Math.max(0, 1 - f / 3);
+      fitCam();
+      const topY = 3.7 + (ph.getBoundingClientRect().top + BH / 2) / P;   // screen ke top ki height (scroll ke saath badalti hai)
+      if (y - 4.4 > topY || f > MAX_FLIGHT) { phase = 'done'; c0 = t; goNormal(); if (hint) hint.textContent = 'Drag to rotate · Click to replay launch'; y = 80; k = 0; }
+    } else if (phase === 'done') { y = 80; }
+    else if (reduced) k = 1;                                              // reduced-motion: rocket jaisa tha waisa
+
+    R.position.set((Math.random() - .5) * shake, y + (Math.random() - .5) * shake, (Math.random() - .5) * shake);
+    flame.scale.set(Math.max(Math.min(1, k * 1.2), .0001), Math.max(k, .0001), Math.max(Math.min(1, k * 1.2), .0001));
     fl.forEach((m, i) => m.scale.set(1 + Math.sin(t * 40 + i * 2) * .06, 1 + Math.sin(t * 31 + i) * .1, 1 + Math.sin(t * 37 + i * 3) * .06));
-    diamonds.forEach((d, i) => d.material.opacity = .55 + .35 * Math.sin(t * 28 + i * 1.7));
-    lamp.intensity = 3.2 + Math.sin(t * 45) * .4;
+    diamonds.forEach((d, i) => d.material.opacity = (.55 + .35 * Math.sin(t * 28 + i * 1.7)) * Math.min(1, k * 2));
+    lamp.intensity = (3.2 + Math.sin(t * 45) * .4) * Math.min(1, k * 1.5);
+    halo.material.opacity = Math.min(1, k * 1.5);
+
+    // dhuan: ignition ke 1 sec baad se phailna shuru
+    const T = phase === 'ignite' ? t - ign0 : phase === 'fly' ? IGNITE + (t - fly0) : phase === 'done' ? 99 : -1;
+    puffs.forEach(p => {
+      const age = T - (1 + p.userData.delay), life = 3.4;
+      if (age < 0 || age > life) { p.material.opacity = 0; return; }
+      const q = age / life, rad = .35 + q * 2.8 * p.userData.d;
+      p.position.set(Math.cos(p.userData.a) * rad, .3 + q * .6, Math.sin(p.userData.a) * rad * .85);
+      p.scale.setScalar(.8 + q * 3.4); p.material.opacity = .5 * (1 - q) * Math.min(1, age * 2.5);
+    });
+
+    // chip: rocket jaane ke baad pop-in + spin, phir hawa mein floating
+    if (phase === 'done') {
+      const u = Math.min((t - c0) / 1.9, 1), e1 = 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2);
+      chipG.scale.setScalar(Math.max(e1, .0001));
+      chipG.position.y = 4.1 + Math.sin(t * 1.3) * .16;
+      chipT.rotation.set(1.15 + Math.sin(t * .8) * .04, Math.sin(t * .45) * .22 - Math.pow(1 - u, 3) * Math.PI * 2, Math.sin(t * .9) * .05);
+      chipLight.intensity = 5 * Math.min(1, u * 1.5);
+      ledM.emissiveIntensity = 1.5 + Math.sin(t * 2.2) * .45;
+    }
   };
 });
 
@@ -532,6 +694,15 @@ const rsRocket = () => techStage(document.getElementById('rocket3d'), ({ model, 
 const rsRobot = () => techStage(document.getElementById('robot3d'), ({ model, camera, tex }) => {
   camera.position.set(0, 4.4, 15.8); camera.lookAt(0, 3.1, 0);
   const shell = new THREE.MeshPhysicalMaterial({ color: 0xe8ebf0, metalness: .2, roughness: .3, clearcoat: 1, clearcoatRoughness: .12 });
+  // panel lines + bump for torso / limbs (real armour plates jaisa)
+  const panel = bump => tex(512, 512, (g, w, h) => {
+    g.fillStyle = bump ? '#808080' : '#e9ecf1'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = bump ? '#2c2c2c' : 'rgba(70,78,92,.5)'; g.lineWidth = bump ? 5 : 2;
+    for (let y = 0; y <= h; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    for (let x = 0; x <= w; x += 256) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    if (!bump) for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(60,66,76,${Math.random() * .045})`; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 40, 1); }
+  }, !bump);
+  const plated = new THREE.MeshPhysicalMaterial({ map: panel(false), bumpMap: panel(true), bumpScale: .7, metalness: .25, roughness: .3, clearcoat: 1, clearcoatRoughness: .14 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x14161a, metalness: .65, roughness: .36 });
   const chrome = new THREE.MeshStandardMaterial({ color: 0xaab1bb, metalness: 1, roughness: .22 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x0b0c0e, metalness: .1, roughness: .85 });
@@ -553,10 +724,11 @@ const rsRobot = () => techStage(document.getElementById('robot3d'), ({ model, ca
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.9, .02, 12, 96), led); ring.rotation.x = Math.PI / 2; ring.position.y = .01; ring.userData.noShadow = true; G.add(ring);
 
   // torso
-  const chest = ell(new THREE.CylinderGeometry(.8, .58, 1.75, 56), shell, 1, 1, .58, [0, 3.85, 0]);
+  const torsoProf = [[.001, -.95], [.5, -.95], [.54, -.85], [.6, -.55], [.66, -.15], [.72, .25], [.77, .55], [.8, .78], [.76, .9], [.62, .96], [.4, .98], [.001, .98]].map(([x, y]) => new THREE.Vector2(x, y));
+  const chest = ell(new THREE.LatheGeometry(torsoProf, 64), plated, 1, 1, .58, [0, 3.85, 0]);
   ell(new THREE.CylinderGeometry(.82, .82, .05, 56), dark, 1, 1, .58, [0, 4.55, 0]);           // collar seam
   ell(new THREE.CylinderGeometry(.62, .6, .05, 56), dark, 1, 1, .58, [0, 3.2, 0]);             // lower seam
-  for (let i = 0; i < 5; i++) ell(new THREE.CylinderGeometry(.5, .5, .05, 40), i % 2 ? chrome : dark, 1, 1, .66, [0, 2.9 + i * .06 - .06, 0]);   // abdomen rings
+  for (let i = 0; i < 7; i++) { const w = new THREE.Mesh(new THREE.TorusGeometry(.5, .05, 10, 44), i % 2 ? rubber : dark); w.rotation.x = Math.PI / 2; w.scale.set(1, .64, 1); w.position.y = 2.86 + i * .072; G.add(w); }   // flexible waist
   { const pv = ell(new THREE.CylinderGeometry(.58, .52, .46, 40), dark, 1, 1, .64, [0, 2.7, 0]); }
   const label = (text, sub) => tex(768, 524, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0a0c10'); gr.addColorStop(.5, '#181c24'); gr.addColorStop(1, '#07090c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -568,10 +740,11 @@ const rsRobot = () => techStage(document.getElementById('robot3d'), ({ model, ca
   const faceMats = tx => [glass, glass, glass, glass, new THREE.MeshStandardMaterial({ map: tx, metalness: .6, roughness: .12 }), glass];
   const front = box(.82, .56, .06, [0, 4.1, .4], glass); front.material = faceMats(label('REVOLSPACE', 'HUMANOID  RX-01'));
   const back = box(.82, .56, .06, [0, 4.1, -.4], glass); back.material = faceMats(label('REVOLSPACE', 'MADE IN INDIA')); back.rotation.y = Math.PI;
-  const chestLed = box(.3, .04, .02, [0, 4.46, .43], led); chestLed.userData.noShadow = true;
+  const chestLed = box(.3, .04, .02, [0, 4.46, .465], led); chestLed.userData.noShadow = true;
   box(.7, .9, .22, [0, 3.95, -.55], dark);                                                   // battery pack
   for (let i = 0; i < 6; i++) box(.5, .02, .02, [0, 3.65 + i * .1, -.67], chrome);          // vents
   seg([0, 4.8, 0], [0, 5.1, 0], .2, .16, dark);                                              // neck
+  for (let i = 0; i < 3; i++) rsRing(G, [0, 4.86 + i * .09, 0], [0, 1, 0], .2 - i * .017, .024, rubber);   // neck flex rings
   for (const x of [-.07, .07]) rsCable(G, [[x, 4.85, -.12], [x * 1.6, 4.95, -.3], [x * 2, 4.5, -.4]], .02, rubber);
 
   // head: face visor, camera, ear pieces
@@ -584,7 +757,9 @@ const rsRobot = () => techStage(document.getElementById('robot3d'), ({ model, ca
   for (const s of [-1, 1]) {
     // legs + actuators
     const hip = [s * .34, 2.75, 0], knee = [s * .36, 1.5, .08], ank = [s * .36, .42, 0];
-    ball(hip, .27, dark); seg(hip, knee, .25, .2, shell); ball(knee, .22, chrome); seg(knee, ank, .2, .14, dark); ball(ank, .17, dark);
+    ball(hip, .27, dark); seg(hip, knee, .25, .2, plated); ball(knee, .22, chrome); seg(knee, ank, .2, .14, dark); ball(ank, .17, dark);
+    const ringOn = (a, b, f, r1, r2) => rsRing(G, a.map((v, i) => v + (b[i] - v) * f), b.map((v, i) => v - a[i]), r1 + (r2 - r1) * f + .012, .022, rubber);
+    ringOn(hip, knee, .84, .25, .2); ringOn(knee, ank, .14, .2, .14); ringOn(knee, ank, .9, .2, .14);
     const kc = new THREE.Mesh(new THREE.CylinderGeometry(.19, .19, .06, 28), dark); kc.rotation.z = Math.PI / 2; kc.position.set(s * .36, 1.5, .26); G.add(kc);   // knee cap
     seg([s * .36, 2.62, -.24], [s * .38, 1.9, -.14], .07, .07, dark); seg([s * .38, 1.95, -.14], [s * .38, 1.62, -.06], .035, .035, chrome);   // thigh actuator
     seg([s * .36, 1.35, -.2], [s * .36, .75, -.12], .06, .06, dark); seg([s * .36, .8, -.12], [s * .36, .55, -.08], .03, .03, chrome);           // shin actuator
@@ -592,7 +767,10 @@ const rsRobot = () => techStage(document.getElementById('robot3d'), ({ model, ca
     box(.44, .2, .88, [s * .36, .12, .2], dark); box(.4, .1, .5, [s * .36, .27, .32], shell); box(.46, .05, .9, [s * .36, .025, .2], rubber);
     // arms
     const sh = [s * .98, 4.55, 0], el = [s * 1.14, 3.55, .18], wr = [s * 1.2, 2.7, .34];
-    ball(sh, .3, shell); ball(sh, .22, chrome); seg(sh, el, .21, .16, shell); ball(el, .18, dark); seg(el, wr, .16, .12, dark); ball(wr, .13, chrome);
+    ball(sh, .3, shell); ball(sh, .22, chrome); seg(sh, el, .21, .16, plated); ball(el, .18, dark); seg(el, wr, .16, .12, dark); ball(wr, .13, chrome);
+    { const cap = new THREE.Mesh(new THREE.SphereGeometry(.345, 36, 20, 0, Math.PI * 2, 0, Math.PI * .56), shell); cap.position.set(sh[0], sh[1] + .02, sh[2]); cap.scale.set(1.05, .92, 1.02); G.add(cap); }   // shoulder pauldron
+    const ringArm = (a, b, f, r1, r2) => rsRing(G, a.map((v, i) => v + (b[i] - v) * f), b.map((v, i) => v - a[i]), r1 + (r2 - r1) * f + .012, .02, rubber);
+    ringArm(sh, el, .84, .21, .16); ringArm(el, wr, .16, .16, .12); ringArm(el, wr, .88, .16, .12);
     seg([s * 1.28, 4.25, -.12], [s * 1.34, 3.7, -.02], .05, .05, dark); seg([s * 1.34, 3.75, -.02], [s * 1.28, 3.55, .08], .03, .03, chrome);   // upper-arm actuator
     rsCable(G, [[s * 1.0, 4.4, -.2], [s * 1.2, 3.8, -.12], [s * 1.22, 3.1, .1]], .016, rubber);
     box(.24, .3, .14, [s * 1.2, 2.5, .34], dark);                                             // palm
