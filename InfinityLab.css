@@ -1,84 +1,101 @@
-/* Infinity Lab page: Revolspace.css ke upar extra styles (dono files saath load hoti hain) */
+/* Infinity Lab page: Revolspace.css ke upar extra styles (dono files saath load hoti hain).
+   Fonts, navbar, footer, section tag aur 3D frame (.what-fig / .tech3d) Revolspace.css se aate hain. */
 
 /* active nav link */
 .nav nav a[aria-current="page"] { color:#fff; }
 .nav nav a[aria-current="page"]::after { transform:translateX(-50%) scaleX(1); }
 
-/* halka taaron wala black background */
+/* ===== SECTION BACKGROUND: home ke sections jaisa dark blueprint (neutral grey, koi blue nahi) + vignette ===== */
 .lab-head, .projects {
-  background-color:#000;
-  background-image:
-    radial-gradient(circle at 12% 18%, rgba(255,255,255,.7) 0 .6px, transparent 1.2px),
-    radial-gradient(circle at 63% 41%, rgba(255,255,255,.45) 0 .5px, transparent 1.1px),
-    radial-gradient(circle at 87% 12%, rgba(255,255,255,.6) 0 .7px, transparent 1.3px),
-    radial-gradient(circle at 34% 79%, rgba(255,255,255,.4) 0 .5px, transparent 1.1px),
-    radial-gradient(circle at 77% 88%, rgba(255,255,255,.55) 0 .6px, transparent 1.2px);
-  background-size:520px 520px, 410px 410px, 610px 610px, 470px 470px, 560px 560px;
+  background:
+    radial-gradient(ellipse 55% 50% at var(--spot, 25%) 48%, rgba(210,215,225,.08), transparent 72%),
+    linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(#020305, #070a10 50%, #020305);
 }
+.lab-head { --spot:75%; }
+.projects { --spot:50%; }
 
-/* ===== HEADER ===== */
-.lab-head { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,620px); align-items:center; gap:16px 40px; padding:118px 4vw 32px; }
-.lab-head > * { min-width:0; }
-.lab-head h1 { font-size:clamp(2.4rem, 4.2vw, 4.2rem); text-wrap:balance; }
-.lab-head-text p { margin-top:16px; color:#aeb7c6; font-size:1.06rem; }
+/* ===== HEADER: text left, 3D infinity (framed figure) right ===== */
+.lab-head { padding:210px 4vw 96px; border-top:0; }
+.lab-head > .wrap::before, .lab-head > .wrap::after { top:-64px; }          /* navbar ke neeche se shuru */
+.lab-head > .wrap::before { content:"[ 01 ]  INFINITY LAB"; }
+.lab-head-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:32px 64px; align-items:center; }
+.lab-head-grid > * { min-width:0; }
+.lab-head h1 { font-family:"Orbitron", "Space Grotesk", system-ui, sans-serif; font-weight:700; font-size:clamp(1.7rem, 2.6vw, 3rem); line-height:1.22; letter-spacing:.02em; text-transform:uppercase; text-wrap:balance; }
+.lab-head-text p { margin-top:22px; max-width:480px; font-size:1.02rem; letter-spacing:.02em; color:#aeb7c6; }
 
-/* 3D infinity (WebGL, Revolspace.js ke planets jaisa hi style) */
-.lab-loop { position:relative; width:100%; aspect-ratio:16 / 9; }
-.lab-loop::before { content:""; position:absolute; inset:6% 4%; background:radial-gradient(ellipse at 50% 55%, rgba(143,192,255,.13), transparent 66%); pointer-events:none; }
-#infinity { position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:pan-y; opacity:0; transition:opacity 1.5s ease; }
-#infinity.ready { opacity:1; }
-#infinity:active { cursor:grabbing; }
-.loop-fallback { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke-linecap:round; }
-.loop-base { stroke:rgba(143,192,255,.45); stroke-width:3; }
-.lab-loop.gl .loop-fallback { display:none; }
+/* agar WebGL na chale to simple infinity (sirf tab dikhta hai jab 3D nahi chala) */
+.lab-fig .loop-fallback { display:none; position:absolute; left:12%; top:16%; width:76%; height:auto; fill:none; stroke:rgba(255,255,255,.4); stroke-width:3; stroke-linecap:round; }
+.lab-fig.no-gl .loop-fallback { display:block; }
 
 /* ===== PROJECTS ===== */
-.projects { padding:32px 4vw 120px; border-top:1px solid rgba(255,255,255,.08); }
-.project-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:28px; }
+.projects { padding:120px 4vw; }
+.projects > .wrap::before { content:"[ 02 ]  PROJECTS"; }
+.project-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:18px; }
 
-.project { position:relative; display:flex; flex-direction:column; overflow:hidden; border:1px solid rgba(255,255,255,.1); border-radius:14px; background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); transition:transform .35s ease, border-color .35s, box-shadow .35s; }
-.project:hover, .project:focus-visible { transform:translateY(-4px); border-color:rgba(143,192,255,.5); box-shadow:0 18px 44px rgba(0,0,0,.6), 0 0 0 1px rgba(143,192,255,.12), 0 10px 40px rgba(143,192,255,.1); }
+/* card: neutral, sakht kone, hover = safed border + patli safed line + thoda gehra card (koi glow nahi) */
+.project { position:relative; isolation:isolate; display:flex; flex-direction:column; overflow:hidden; border:1px solid rgba(255,255,255,.11); background:rgba(6,9,14,.74); transition:transform .35s ease, border-color .3s, background .3s; }
+.project.reveal { transition:opacity .7s ease, transform .4s ease, border-color .3s, background .3s; }
+.project::before { content:""; position:absolute; top:0; left:0; width:100%; height:2px; z-index:3; background:linear-gradient(90deg, #fff, transparent); transform:scaleX(0); transform-origin:left; transition:transform .5s ease; }
+.project:not(.hidden):hover, .project:not(.hidden):focus-visible { transform:translateY(-4px); border-color:rgba(255,255,255,.45); background:rgba(14,18,25,.85); }
+.project:hover::before, .project:focus-visible::before { transform:scaleX(1); }
 
-.thumb { position:relative; aspect-ratio:16 / 9; overflow:hidden; border-bottom:1px solid rgba(255,255,255,.08); background:#05070b; }
+.project .num { position:absolute; top:12px; right:12px; z-index:2; padding:2px 8px; background:rgba(0,0,0,.55); font:.72rem "Share Tech Mono", ui-monospace, monospace; letter-spacing:.18em; color:rgba(255,255,255,.6); }
+
+.thumb { position:relative; aspect-ratio:16 / 9; overflow:hidden; border-bottom:1px solid rgba(255,255,255,.1); background:#05070b; }
 .thumb img, .thumb video { display:block; width:100%; height:100%; object-fit:cover; transition:transform .7s cubic-bezier(.2,.7,.2,1); }
-.project:hover .thumb img, .project:hover .thumb video { transform:scale(1.05); }
-.thumb-empty { background:radial-gradient(ellipse at 50% 130%, rgba(143,192,255,.16), transparent 70%), #05070b; }
-.thumb-empty::after { content:""; position:absolute; left:50%; top:50%; width:34%; aspect-ratio:2 / 1; transform:translate(-50%,-50%); background:center / contain no-repeat url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' fill='none' stroke='%238fc0ff' stroke-opacity='.28' stroke-width='3'><path d='M200 100C250 30 360 30 360 100C360 170 250 170 200 100C150 30 40 30 40 100C40 170 150 170 200 100Z'/></svg>"); }
+.project:hover .thumb img, .project:hover .thumb video { transform:scale(1.04); }
+/* khali thumbnail: patla blueprint grid + halka infinity nishan */
+.thumb-empty {
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(255,255,255,.06), transparent 70%),
+    linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px) 0 0 / 32px 32px,
+    #05070b;
+}
+.thumb-empty::after { content:""; position:absolute; left:50%; top:50%; width:30%; aspect-ratio:2 / 1; transform:translate(-50%,-50%); background:center / contain no-repeat url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' fill='none' stroke='%23ffffff' stroke-opacity='.22' stroke-width='3'><path d='M200 100C250 30 360 30 360 100C360 170 250 170 200 100C150 30 40 30 40 100C40 170 150 170 200 100Z'/></svg>"); }
 
 .project-body { display:flex; flex-direction:column; flex:1; padding:22px 24px 24px; }
-.project-meta { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:.8rem; }
-.tag { padding:3px 10px; border:1px solid rgba(143,192,255,.35); border-radius:999px; background:rgba(143,192,255,.08); color:#8fc0ff; font-weight:500; }
-.year { color:#7d8697; }
-.project h3 { margin-top:16px; font-size:1.3rem; line-height:1.25; letter-spacing:-.015em; transition:color .3s; }
-.section .project p, .project p { margin-top:8px; color:#aeb7c6; font-size:.95rem; line-height:1.6; }
-.project-link { display:inline-flex; align-items:center; gap:8px; margin-top:auto; padding-top:22px; font-family:"Space Grotesk", Inter, system-ui, sans-serif; font-size:.92rem; font-weight:500; color:#f5f7fa; transition:color .3s; }
-.project-link .arrow { transition:transform .3s ease; }
-.project:hover h3, .project:focus-visible h3, .project:hover .project-link { color:#8fc0ff; }
+.project-meta { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.tag { padding:3px 10px; border:1px solid rgba(255,255,255,.22); font:.72rem "Share Tech Mono", ui-monospace, monospace; letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.7); }
+.year { font:.78rem "Share Tech Mono", ui-monospace, monospace; letter-spacing:.14em; color:#7d8697; }
+.project h3 { margin-top:18px; font-size:1.02rem; line-height:1.4; transition:color .3s; }
+.section .project p { margin-top:10px; color:#aeb7c6; font-size:.95rem; line-height:1.6; letter-spacing:.02em; transition:color .3s; }
+.project-link { display:inline-flex; align-items:center; gap:8px; margin-top:auto; padding-top:22px; font-family:"Orbitron", "Space Grotesk", system-ui, sans-serif; font-size:.72rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.8); transition:color .3s; }
+.project-link .arrow { width:16px; height:16px; transition:transform .3s ease; }
+.project:hover h3, .project:focus-visible h3, .project:hover .project-link, .project:focus-visible .project-link { color:#fff; }
+.section .project:hover p { color:#f5f7fa; }
 .project:hover .project-link .arrow { transform:translateX(5px); }
 
 /* featured: pehla project poori row mein, side-by-side */
 .project.featured { grid-column:1 / -1; display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); }
-.project.featured .thumb { aspect-ratio:auto; min-height:320px; border-bottom:0; border-right:1px solid rgba(255,255,255,.08); }
+.project.featured .thumb { aspect-ratio:auto; min-height:320px; border-bottom:0; border-right:1px solid rgba(255,255,255,.1); }
 .project.featured .project-body { justify-content:center; padding:40px 44px; }
-.project.featured h3 { font-size:clamp(1.6rem, 2.4vw, 2.2rem); margin-top:20px; }
-.project.featured p { max-width:420px; margin-top:12px; font-size:1.02rem; }
+.project.featured h3 { margin-top:20px; font-size:clamp(1.2rem, 2vw, 1.7rem); }
+.project.featured p { max-width:420px; margin-top:14px; font-size:1.02rem; }
 .project.featured .project-link { margin-top:0; padding-top:30px; }
 
 /* ===== TABLET + MOBILE ===== */
 @media (max-width:1000px) {
   .project-grid { grid-template-columns:repeat(2, minmax(0,1fr)); }
 }
+@media (max-width:900px) {
+  .lab-head-grid { grid-template-columns:1fr; gap:36px; }
+}
 @media (max-width:800px) {
-  .lab-head { grid-template-columns:1fr; padding:104px 24px 16px; gap:8px; }
-  .lab-loop { order:-1; max-width:460px; margin:0 auto; }
-  .projects { padding:16px 24px 80px; }
-  .project-grid { grid-template-columns:1fr; gap:22px; }
+  .lab-head { padding:140px 24px 64px; }
+  .lab-head > .wrap::before { top:-54px; }
+  .projects { padding:80px 24px; }
+  .project-grid { grid-template-columns:1fr; gap:16px; }
   .project.featured { grid-template-columns:1fr; }
-  .project.featured .thumb { aspect-ratio:16 / 9; min-height:0; border-right:0; border-bottom:1px solid rgba(255,255,255,.08); }
-  .project.featured .project-body { padding:22px 24px 24px; }
-  .project.featured h3 { margin-top:16px; font-size:1.3rem; }
+  .project.featured .thumb { aspect-ratio:16 / 9; min-height:0; border-right:0; border-bottom:1px solid rgba(255,255,255,.1); }
+  .project.featured .project-body { justify-content:flex-start; padding:22px 24px 24px; }
+  .project.featured h3 { margin-top:18px; font-size:1.02rem; }
   .project.featured .project-link { padding-top:22px; margin-top:auto; }
 }
 @media (prefers-reduced-motion:reduce) {
-  #infinity, .project, .thumb img, .thumb video, .project h3, .project-link, .project-link .arrow { transition:none; }
+  .project, .project.reveal, .project::before, .thumb img, .thumb video, .project h3, .project-link, .project-link .arrow { transition:none; }
 }
