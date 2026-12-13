@@ -261,7 +261,7 @@ function techStage(canvas, build, opts = {}) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   requestAnimationFrame(function loop(t) {
     const dt = Math.min((t - (last || t)) / 1000, .1); last = t;
-    if (visible) {
+    if (visible || (model.userData.forceRun && model.userData.forceRun())) {   // forceRun: rocket home page par bhi launch ho sake
       if (dragX === null) { yaw += vel * dt; vel *= Math.pow(.003, dt); if (Math.abs(vel) < .02) vel = 0; if (!still && model.userData.spin) yaw += model.userData.spin * dt; }   // chhodte hi jaldi ruk jaye; spin = apne aap dheere ghumna
       model.rotation.y = yaw;
       if (!still) tick(t / 1000, dt);
@@ -503,6 +503,8 @@ const rsRocket = () => techStage(document.getElementById('rocket3d'), ({ model, 
     R.position.set(0, BASE_Y, 0); phase = 'ready'; go = true;
   };
   if (!reduced) {
+    go = true;   // home page par hi launch shuru (What We Do tak scroll karne ka wait nahi)
+    model.userData.forceRun = () => go || phase === 'ignite' || phase === 'fly';   // canvas screen ke neeche ho tab bhi chalta rahe
     new IntersectionObserver(([e]) => { if (e.isIntersecting && e.intersectionRatio >= .25) go = true; }, { threshold: [.25, .5] }).observe(cv);
     let pd = null;   // chip par click (drag nahi) = launch dobara
     cv.addEventListener('pointerdown', e => { pd = { x: e.clientX, y: e.clientY, t: performance.now() }; });
@@ -902,8 +904,80 @@ const rsRobot = () => techStage(document.getElementById('robot3d'), ({ model, ca
   };
 });
 
+// ---------- HOME HERO: quantum computer, ray-traced (photo jaisa) 360 degree frames. Drag karke ghumao ----------
+const rsQuantumPhoto = () => {
+  const c = document.getElementById('quantum');
+  if (!c) return;
+  const N = 120, small = matchMedia('(max-width:800px)').matches, step = small ? 2 : 1;   // phone par aadhe frames = kam data
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const src = i => `quantum-frames/q${String(i).padStart(3, '0')}.webp`;
+  const frames = [];
+  const load = i => new Promise(res => {
+    const im = new Image();
+    im.onload = () => { frames[i] = im; res(true); };
+    im.onerror = () => res(false);
+    im.src = src(i);
+  });
+
+  load(0).then(ok => {
+    if (!ok) { console.warn('quantum-frames folder nahi mila, live 3D model dikha rahe hain'); rsQuantum(); return; }
+    const g = c.getContext('2d');
+    let angle = 0, vel = 0, dragX = null, w = 0, h = 0, dpr = 1, visible = true, last = 0, shown = '';
+
+    // baaki frames: pehle mote steps, phir beech wale (jaldi drag chalne lage)
+    const order = [];
+    for (const s of [30, 10, 4, 2, 1]) if (s >= step) for (let i = 0; i < N; i += s) if (i && !order.includes(i) && i % step === 0) order.push(i);
+    let next = 0;
+    const pump = () => { if (next < order.length) load(order[next++]).then(() => { shown = ''; pump(); }); };
+    for (let i = 0; i < 4; i++) pump();
+
+    const nearest = a => {                             // jo sabse paas wala frame load ho chuka hai
+      const k = ((Math.round(a / (Math.PI * 2) * N) % N) + N) % N;
+      for (let d = 0; d <= N / 2; d++) { const p = frames[(k + d) % N], m = frames[(k - d + N) % N]; if (p) return p; if (m) return m; }
+      return frames[0];
+    };
+    const draw = t => {
+      const im = nearest(angle), ratio = im.naturalWidth / im.naturalHeight, mobile = w <= 800;
+      let ih, cx, cy;
+      if (mobile) { ih = Math.min(h * .50, w * .96 / ratio); cx = w * .5; cy = h * .065 + ih / 2; }
+      else { ih = Math.min(h * .87, w * .42 / ratio); cx = w * .73; cy = h * .50 + 14; }
+      const iw = ih * ratio, bob = still ? 0 : Math.sin(t * .0007) * ih * .006;   // halka tairna
+      const key = im.src + Math.round((cy + bob) * dpr * 2);
+      if (key === shown) return;
+      shown = key;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(im, cx - iw / 2, cy - ih / 2 + bob, iw, ih);
+    };
+    const resize = () => {
+      w = c.clientWidth; h = c.clientHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+      if (!w || !h) return;
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); shown = ''; draw(last);
+    };
+    addEventListener('resize', resize); resize();
+    c.classList.add('ready');
+
+    c.addEventListener('pointerdown', e => { dragX = e.clientX; vel = 0; c.setPointerCapture(e.pointerId); });
+    c.addEventListener('pointermove', e => {
+      if (dragX === null) return;
+      if (!e.buttons) { dragX = null; return; }
+      const d = (e.clientX - dragX) * .008; dragX = e.clientX; angle += d; vel = Math.max(-2.2, Math.min(2.2, d * 60));
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => c.addEventListener(n, () => dragX = null));
+    if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => visible = e.isIntersecting).observe(c);
+    requestAnimationFrame(function loop(t) {
+      const dt = Math.min((t - (last || t)) / 1000, .1); last = t;
+      if (visible && !document.hidden) {
+        if (dragX === null) { angle += vel * dt; vel *= Math.pow(.003, dt); if (Math.abs(vel) < .02) vel = 0; }
+        draw(t);
+      }
+      requestAnimationFrame(loop);
+    });
+  });
+};
+
 // Hero (quantum computer) turant banta hai. Rocket aur robot tab bante hain jab screen ke paas aate hain (phone par site halki rehti hai)
-try { rsQuantum(); } catch (e) { console.warn(e); }
+try { rsQuantumPhoto(); } catch (e) { console.warn(e); }
 const rsLazy = (id, init) => {
   const c = document.getElementById(id);
   if (!c) return;
@@ -916,4 +990,4 @@ const rsLazy = (id, init) => {
 Promise.race([
   Promise.all(['700 64px Orbitron', '600 40px Orbitron', '30px "Share Tech Mono"'].map(f => document.fonts ? document.fonts.load(f).catch(() => {}) : 0)),
   new Promise(r => setTimeout(r, 2500))
-]).then(() => { rsLazy('rocket3d', rsRocket); rsLazy('robot3d', rsRobot); });
+]).then(() => { try { rsRocket(); } catch (e) { console.warn(e); } rsLazy('robot3d', rsRobot); });
