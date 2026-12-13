@@ -1,280 +1,144 @@
-// Realistic Earth (WebGL2): relief, day/night, city lights, clouds + shadows, ocean glint, atmosphere
-// Earth textures load from the internet (Solar System Scope, CC BY 4.0, via the three.js repository)
-const RS_PATH = 'mrdoob/three.js@b0de39fe2f7710777c0a4185a1f52bcc71ebc100/examples/textures/planets/';
-const RS_BASE = 'https://cdn.jsdelivr.net/gh/' + RS_PATH;
-const RS_BACKUP = 'https://raw.githubusercontent.com/' + RS_PATH.replace('@', '/');
-const RS_TEX = {
-  day: 'earth_day_4096.jpg',
-  night: 'earth_night_4096.jpg',
-  surface: 'earth_bump_roughness_clouds_4096.jpg'
-};
-
+// ===== HOME: realistic deep-space background (Milky Way, nebula, dhool, taare) - sirf code, koi image download nahi =====
 (() => {
-  const canvas = document.getElementById('earth');
-  if (!canvas) return;
-  const gl = canvas.getContext('webgl2', { antialias: false });
-  const fallback = () => { // devices without WebGL2
-    canvas.style.background = `url(${RS_BASE + RS_TEX.day}) center / cover`;
-    canvas.style.opacity = .45;
-  };
-  if (!gl) return fallback();
-
-  const vs = `#version 300 es
-  in vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
-
-  const fs = `#version 300 es
-  precision highp float;
-  uniform vec2 center, view; uniform float radius, spin, drift, scale, time;
-  uniform sampler2D dayT, nightT, surfT;   // surfT: r = height, g = roughness, b = clouds
-  out vec4 outColor;
-  const float PI = 3.14159265;
-
-  float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-
-  // view space <-> planet space: centre of the disc looks at ~18 degrees north, axis slightly rolled
-  mat3 tilt(){
-    float a = .32, b = -.2;
-    mat3 pitch = mat3(1.,0.,0.,  0.,cos(a),-sin(a),  0.,sin(a),cos(a));
-    mat3 roll  = mat3(cos(b),sin(b),0.,  -sin(b),cos(b),0.,  0.,0.,1.);
-    return pitch * roll;
-  }
-  vec2 uvOf(vec3 q, float turn){
-    return vec2((atan(q.x, q.z) + turn) / (2.*PI) + .5, .5 - asin(clamp(q.y,-1.,1.)) / PI);
-  }
-  // sample without a mipmap seam where longitude wraps
-  vec3 tex(sampler2D t, vec2 uv){
-    vec2 dx = dFdx(uv), dy = dFdy(uv);
-    dx.x -= floor(dx.x + .5); dy.x -= floor(dy.x + .5);
-    return textureGrad(t, uv, dx, dy).rgb;
-  }
-  vec3 lin(vec3 c){ return pow(c, vec3(2.2)); }
-
-  float noise(vec2 p){
-    vec2 i = floor(p), f = fract(p);
-    f = f*f*(3. - 2.*f);
-    return mix(mix(hash(i), hash(i + vec2(1.,0.)), f.x), mix(hash(i + vec2(0.,1.)), hash(i + 1.), f.x), f.y);
-  }
-  float fbm(vec2 p){
-    float v = 0., a = .5;
-    for (int i = 0; i < 5; i++) { v += a * noise(p); p = mat2(1.6,1.2,-1.2,1.6) * p + 7.3; a *= .5; }
-    return v;
-  }
-
-  // one layer of stars; sizes are in screen (CSS) pixels
-  vec3 stars(vec2 px, float cellSize, float amount, float size, float power, float speed){
-    px += vec2(time * speed, time * speed * .12);                   // slow drift, each layer at its own pace
-    vec2 cell = floor(px / cellSize);
-    if (hash(cell + cellSize) > amount) return vec3(0.);
-    vec2 pos = (cell + .2 + .6 * vec2(hash(cell + 3.), hash(cell + 5.))) * cellSize;
-    float dist = length(px - pos);
-    float mag = .08 + .92 * pow(hash(cell + 7.), 5.);              // many faint, few bright
-    mag *= .78 + .22 * sin(time * (.5 + 1.6 * hash(cell + 11.)) + 6.2831 * hash(cell + 13.));  // gentle twinkle
-    float core = exp(-dist*dist / (size*size));
-    float halo = exp(-dist / (size * 2.5)) * .035 * step(.55, mag);  // soft glow on bright ones
-    float temp = hash(cell + 9.);
-    vec3 tint = temp < .5 ? mix(vec3(.62,.74,1.), vec3(1.), temp * 2.) : mix(vec3(1.), vec3(1.,.76,.52), temp * 2. - 1.);
-    return tint * (core + halo) * mag * power;
-  }
-
-  // deep space: star layers plus a faint Milky Way with dust lanes
-  vec3 space(vec2 px){
-    vec2 v = (px - .5 * view) / view.y;
-    vec2 dir = normalize(vec2(1., .55));
-    float along = dot(v, dir);
-    float across = dot(v, vec2(-dir.y, dir.x)) - .08;
-    across += (fbm(vec2(along * 2.2, 3.1)) - .5) * .16;
-
-    float band = exp(-across*across / .028);
-    float core = exp(-across*across / .006) * exp(-pow(along + .15, 2.) / .5);
-    float clumps = fbm(v * 5.5 + 11.);
-    float grain = fbm(v * 34.);
-    float dust = smoothstep(.42, .72, fbm(vec2(along * 4., across * 13.) + 2.)) * exp(-across*across / .009);
-
-    vec3 milky = mix(vec3(.30,.40,.72), vec3(.95,.74,.55), core)
-               * (band * clumps * clumps + core * .8) * (.35 + 1.3 * grain * grain)
-               * (1. - dust * .82) * .032;
-
-    float crowd = band * (1. - dust * .7);
-    vec3 st = stars(px, 4., .05 + .28 * crowd, .55, .16, 1.5)
-            + stars(px, 11., .11, .7, .45, 2.5)
-            + stars(px, 37., .16, .85, 1.1, 4.)
-            + stars(px, 150., .22, 1.2, 2.4, 7.);
-    return vec3(.0001,.00015,.0004) + milky + st;
-  }
-
-  void main(){
-    vec2 p = (gl_FragCoord.xy - center) / radius;
-    float r = length(p);
-    vec3 sun = normalize(vec3(-.9, .3, .3));
-    mat3 M = tilt();
-
-    // surface lookups run for every pixel so screen derivatives stay valid at the limb
-    vec3 n = vec3(p / max(r, 1.), sqrt(max(1. - r*r, 0.)));
-    vec3 q = M * n;
-    vec2 uv = uvOf(q, spin);
-    vec2 cuv = uvOf(q, spin + drift);
-    vec3 surf = tex(surfT, uv);
-    float cloud = smoothstep(.12, .95, tex(surfT, cuv).b);
-    float shade = smoothstep(.12, .95, tex(surfT, uvOf(normalize(q + M * sun * .012), spin + drift)).b);
-    vec3 dayTex = lin(tex(dayT, uv));
-    vec3 nightTex = lin(tex(nightT, uv));
-
-    // relief: compare height with a point a little way towards the sun
-    vec3 flatSun = sun - n * dot(n, sun);
-    float hSun = tex(surfT, uvOf(normalize(q + M * flatSun * .0025), spin)).r;
-    float relief = clamp((surf.r - hSun) * 1.1, -.18, .18);
-
-    float d = dot(n, sun);
-    float soft = pow(clamp((d + .22) / 1.22, 0., 1.), 2.);   // gradual twilight
-    float lit = max(soft + relief * smoothstep(-.05, .25, d), 0.);
-    float water = 1. - smoothstep(.1, .45, surf.g);
-
-    vec3 base = mix(vec3(dot(dayTex, vec3(.21,.72,.07))), dayTex, .86);
-    vec3 day = base * (lit * 1.9 + .004) * (1. - shade * .45);
-    vec3 h = normalize(sun + vec3(0.,0.,1.));
-    float nh = max(dot(n, h), 0.);
-    day += vec3(1.,.82,.6) * (pow(nh, 90.) * .12 + pow(nh, 14.) * .035) * water * (1. - cloud) * smoothstep(0., .2, d);
-    vec3 cloudCol = mix(vec3(1.,.55,.32), vec3(1.), smoothstep(-.05, .35, d)) * (soft * 1.35 + .004);
-    day = mix(day, cloudCol, cloud * .92);
-
-    vec3 night = nightTex * vec3(2.6,2.0,1.35) * (1. - cloud * .8) + dayTex * vec3(.006,.009,.018) + cloud * vec3(.002,.003,.006);
-    vec3 planet = day + night * (1. - smoothstep(-.25, .18, d));
-
-    // air seen through: blue haze thickening towards the limb, warm at the terminator
-    float haze = pow(1. - n.z, 2.8);
-    vec3 air = mix(vec3(.9,.28,.08), vec3(.09,.3,.9), smoothstep(-.05, .45, d));
-    planet = mix(planet, air * smoothstep(-.2, .6, d) * 1.15, haze * smoothstep(-.2, .3, d));
-    planet += vec3(.004,.012,.035) * max(d, 0.);
-
-    // sky
-    vec3 sky = r > .99 ? space(gl_FragCoord.xy / scale) : vec3(0.);
-    float edgeSun = dot(vec3(p / max(r, .001), 0.), sun);
-    float out_ = max(r - 1., 0.);
-    vec3 glowCol = mix(vec3(.9,.3,.1), vec3(.12,.4,1.), smoothstep(-.15, .4, edgeSun));
-    vec3 glow = glowCol * (exp(-out_ * 85.) * .7 + exp(-out_ * 24.) * .1) * smoothstep(-.4, .55, edgeSun);
-
-    vec3 col = mix(sky + glow, planet, smoothstep(-1., 1., (1. - r) * radius));
-    col = 1. - exp(-col * 1.35);                       // soft highlight roll-off
-    col = pow(col, vec3(1./2.2));
-    col += (hash(gl_FragCoord.xy) - .5) / 255.;        // dither against banding
-    outColor = vec4(col, 1.);
-  }`;
-
-  function shader(type, src) {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-    return s;
-  }
-  const prog = gl.createProgram();
-  try {
-    gl.attachShader(prog, shader(gl.VERTEX_SHADER, vs));
-    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, fs));
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-  } catch (e) {
-    console.error(e);
-    return fallback();
-  }
-  gl.useProgram(prog);
-
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(prog, 'p');
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-
-  const U = name => gl.getUniformLocation(prog, name);
-  const uCenter = U('center'), uRadius = U('radius'), uSpin = U('spin'), uDrift = U('drift');
-  const uView = U('view'), uScale = U('scale'), uTime = U('time');
-  const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
-  const maxSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-
-  const loads = ['day', 'night', 'surface'].map((key, i) => new Promise((done, fail) => {
-    const img = new Image();
-    img.onload = () => {
-      let source = img;
-      if (img.width > maxSize) { // shrink for older GPUs
-        source = document.createElement('canvas');
-        source.width = maxSize;
-        source.height = maxSize / 2;
-        source.getContext('2d').drawImage(img, 0, 0, source.width, source.height);
-      }
-      gl.activeTexture(gl.TEXTURE0 + i);
-      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT,
-        Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-      gl.uniform1i(U(['dayT', 'nightT', 'surfT'][i]), i);
-      done();
-    };
-    img.crossOrigin = 'anonymous';
-    img.onerror = () => { // try the backup server once
-      img.onerror = fail;
-      img.src = RS_BACKUP + RS_TEX[key];
-    };
-    img.src = RS_BASE + RS_TEX[key];
-  }));
-
-  function resize() {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    const mobile = w <= 800;
-    const R = mobile ? Math.min(w * .44, h * .25) : Math.min(h * .41, w * .27);
-    const cx = mobile ? w * .5 : w * .71;
-    const cy = mobile ? h * .68 : h * .5; // from the bottom
-    gl.uniform2f(uCenter, cx * dpr, cy * dpr);
-    gl.uniform1f(uRadius, R * dpr);
-    gl.uniform2f(uView, w, h);
-    gl.uniform1f(uScale, dpr);
-  }
-
+  const c = document.getElementById('space');
+  const g = c && c.getContext('2d');
+  if (!g) return;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let turn = 1.0;      // starting longitude: India in view
-  let tm = 0, clouds = 0, visible = true, dragX = null, last = 0;
-  const draw = () => {
-    gl.uniform1f(uSpin, turn);
-    gl.uniform1f(uDrift, clouds);
-    gl.uniform1f(uTime, tm);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  let w = 0, h = 0, dpr = 1, sky = null, twinkle = [], shoot = null, wait = 3, visible = true, last = 0, time = 0;
+
+  // Milky Way ki gas aur dust: GPU par ek hi baar render hoti hai
+  const nebula = (W, H) => {
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const gl = cv.getContext('webgl', { preserveDrawingBuffer: true });
+    if (!gl) return null;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }'));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
+      precision mediump float;
+      #endif
+      uniform vec2 res;
+      float hash(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+      float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+      float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<6;i++){ v+=a*noise(p); p=mat2(1.6,1.2,-1.2,1.6)*p; a*=.5; } return v; }
+      void main(){
+        vec2 uv = gl_FragCoord.xy/res;
+        float asp = res.x/res.y;
+        vec2 p = vec2((uv.x-.5)*asp, uv.y-.5);
+        float s = max(asp, 1.);
+        vec2 cen = vec2((asp > 1. ? .22 : 0.)*asp, asp > 1. ? .04 : .16);
+        float an = asp > 1. ? 1.0 : .75;
+        mat2 rot = mat2(cos(an),-sin(an),sin(an),cos(an));
+        vec2 q = rot*(p-cen);
+        vec2 warp = vec2(fbm(p*3.+1.7), fbm(p*3.+8.3)) - .5;
+        float d = q.y + warp.x*.16;
+        float band = exp(-d*d/(.030*s));
+        float core = exp(-d*d/(.006*s)) * exp(-q.x*q.x*1.6);
+        float cloud = fbm(q*vec2(3.5,6.) + warp*2.2);
+        float fine = fbm(q*16. + warp*4.);
+        float dust = smoothstep(.44,.72, fbm(q*vec2(4.,11.) + warp*3. + 5.)) * exp(-d*d/.008);
+        vec3 col = vec3(.004,.006,.014);
+        col += vec3(.10,.14,.27) * band * pow(cloud,1.6) * 1.5;
+        col += vec3(.52,.40,.33) * core * pow(cloud,1.4) * (.45 + fine) * 1.1;
+        col += vec3(.22,.20,.24) * band * pow(fine,3.) * 1.3;
+        float n1 = fbm(p*2.3 + warp*1.5 + 3.), n2 = fbm(p*2.8 + warp*2. + 11.);
+        col += vec3(.20,.05,.13) * smoothstep(.52,.85,n1) * band * .9;
+        col += vec3(.02,.11,.17) * smoothstep(.50,.86,n2) * (.25 + band*.6);
+        col *= 1. - dust*.82;
+        col *= 1. - .35*dot(p/vec2(asp,1.), p/vec2(asp,1.));
+        if (asp > 1.) col *= mix(.45, 1., smoothstep(.18,.62,uv.x));   // text ke peeche thoda andhera
+        col += (hash(gl_FragCoord.xy)-.5)/200.;
+        gl_FragColor = vec4(col,1.);
+      }`));
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform2f(gl.getUniformLocation(pr, 'res'), W, H); gl.viewport(0, 0, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const out = document.createElement('canvas'); out.width = W; out.height = H; out.getContext('2d').drawImage(cv, 0, 0);
+    const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+    return out;
   };
 
-  canvas.addEventListener('pointerdown', e => { dragX = e.clientX; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', e => {
-    if (dragX === null) return;
-    turn -= (e.clientX - dragX) * .004;
-    dragX = e.clientX;
-    if (still) draw();
-  });
-  ['pointerup', 'pointercancel'].forEach(type => canvas.addEventListener(type, () => dragX = null));
+  // asli taaron ke rang (neela-safed se narangi)
+  const tint = () => { const r = Math.random(); return r < .2 ? '170,198,255' : r < .68 ? '236,242,255' : r < .88 ? '255,236,205' : '255,196,150'; };
 
-  Promise.all(loads).then(() => {
-    resize();
-    draw();
-    canvas.classList.add('ready');
-    addEventListener('resize', () => { resize(); draw(); });
-    new IntersectionObserver(([e]) => visible = e.isIntersecting).observe(canvas);
-    if (still) return;
-    requestAnimationFrame(function loop(t) {
-      const dt = Math.min((t - (last || t)) / 1000, .1);
-      last = t;
-      if (visible) {
-        if (dragX === null) turn -= dt * .015;
-        clouds += dt * .003;
-        tm += dt;
-        draw();
+  const build = () => {
+    sky = document.createElement('canvas'); sky.width = c.width; sky.height = c.height;
+    const s = sky.getContext('2d');
+    const neb = nebula(c.width, c.height);
+    if (neb) s.drawImage(neb, 0, 0); else { s.fillStyle = '#02030a'; s.fillRect(0, 0, c.width, c.height); }
+    s.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const dot = (x, y, r, rgb, a) => { s.fillStyle = `rgba(${rgb},${a.toFixed(3)})`; s.beginPath(); s.arc(x, y, r, 0, 6.2832); s.fill(); };
+    const area = w * h;
+    for (let i = 0, n = Math.min(3200, area / 420); i < n; i++) { const m = Math.random(); dot(Math.random() * w, Math.random() * h, .25 + m * m * m * .8, tint(), .12 + m * m * .7); }
+    // Milky Way ki patti mein ghane, bareek taare
+    const asp = w / h, an = asp > 1 ? 1.0 : .75, cx = w * (asp > 1 ? .72 : .5), cy = h * (asp > 1 ? .46 : .34), dx = Math.cos(an), dy = -Math.sin(an);
+    const L = Math.hypot(w, h), gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+    for (let i = 0, n = Math.min(5200, area / 260); i < n; i++) {
+      const u = gauss() * L * .75, v = gauss() * h * .2;
+      dot(cx + dx * u - dy * v, cy + dy * u + dx * v, .2 + Math.random() * .45, tint(), .1 + Math.random() * .45);
+    }
+    twinkle = Array.from({ length: Math.round(Math.min(90, Math.max(30, area / 16000))) }, (_, i) => ({
+      x: Math.random() * w, y: Math.random() * h, r: .7 + Math.pow(Math.random(), 3) * 1.1, a: .5 + Math.random() * .5, p: Math.random() * 6.28, sp: .5 + Math.random() * 1.6, rgb: tint(), spike: i < 6
+    }));
+  };
+
+  const draw = dt => {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    // bahut halka camera drift
+    const z = 1.04, ox = Math.sin(time * .025) * .012 * c.width, oy = Math.cos(time * .019) * .012 * c.height;
+    g.drawImage(sky, -(z - 1) * c.width / 2 + ox, -(z - 1) * c.height / 2 + oy, c.width * z, c.height * z);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const s of twinkle) {
+      const al = s.a * (.75 + .25 * Math.sin(time * s.sp * 2 + s.p));
+      const halo = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 5);
+      halo.addColorStop(0, `rgba(${s.rgb},${al.toFixed(3)})`); halo.addColorStop(.18, `rgba(${s.rgb},${(al * .45).toFixed(3)})`); halo.addColorStop(1, `rgba(${s.rgb},0)`);
+      g.fillStyle = halo; g.fillRect(s.x - s.r * 5, s.y - s.r * 5, s.r * 10, s.r * 10);
+      if (s.spike) {                                   // chamakdar taaron ki telescope wali kirne
+        const l = s.r * 11;
+        for (const [ax, ay] of [[1, 0], [0, 1]]) {
+          const gr = g.createLinearGradient(s.x - ax * l, s.y - ay * l, s.x + ax * l, s.y + ay * l);
+          gr.addColorStop(0, `rgba(${s.rgb},0)`); gr.addColorStop(.5, `rgba(${s.rgb},${(al * .6).toFixed(3)})`); gr.addColorStop(1, `rgba(${s.rgb},0)`);
+          g.strokeStyle = gr; g.lineWidth = .8; g.beginPath(); g.moveTo(s.x - ax * l, s.y - ay * l); g.lineTo(s.x + ax * l, s.y + ay * l); g.stroke();
+        }
       }
-      requestAnimationFrame(loop);
-    });
-  }).catch(fallback);
+    }
+    if (dt && shoot) {                                  // kabhi kabhi toot-ta tara
+      const p = shoot; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+      const gr = g.createLinearGradient(p.x, p.y, p.x - p.vx * .14, p.y - p.vy * .14);
+      gr.addColorStop(0, `rgba(255,255,255,${Math.max(0, Math.min(1, p.life * 2)).toFixed(2)})`); gr.addColorStop(1, 'rgba(160,200,255,0)');
+      g.strokeStyle = gr; g.lineWidth = 1.4; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * .14, p.y - p.vy * .14); g.stroke();
+      if (p.life <= 0) shoot = null;
+    }
+  };
+
+  const resize = () => {
+    const nw = c.clientWidth, nh = c.clientHeight;
+    if (!nw || !nh) return;
+    if (sky && nw === w && Math.abs(nh - h) < 120) return;   // phone par address bar hilne se dobara na bane
+    w = nw; h = nh; dpr = Math.min(devicePixelRatio || 1, 1.5);
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    build(); draw(0);
+  };
+  let timer; addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(resize, 150); }); resize();
+  if (still || !('IntersectionObserver' in window)) return;
+  new IntersectionObserver(([e]) => visible = e.isIntersecting).observe(c);
+  requestAnimationFrame(function loop(t) {
+    const dt = Math.min((t - (last || t)) / 1000, .1); last = t;
+    if (visible && !document.hidden && sky) {
+      time += dt; wait -= dt;
+      if (wait <= 0 && !shoot) { shoot = { x: Math.random() * w * .8 + w * .2, y: Math.random() * h * .4, vx: -(520 + Math.random() * 300), vy: 220 + Math.random() * 160, life: .9 }; wait = 6 + Math.random() * 7; }
+      draw(dt);
+    }
+    requestAnimationFrame(loop);
+  });
 })();
 
 // Scroll karne par sections dheere se dikhte hain
@@ -316,13 +180,17 @@ const RS_TEX = {
 
 // ===== 3D TECH MODELS (three.js r128) =====
 // What We Do = processor chip, About = circuit board. Dono sirf haath se drag karke ghumte hain.
-function techStage(canvas, build) {
+function techStage(canvas, build, opts = {}) {
   if (!canvas || typeof THREE === 'undefined') return;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const small = matchMedia('(max-width:800px)').matches, shadows = !opts.lite;   // lite = shadow/floor nahi (hero ke liye)
+  const selfShadow = shadows || !!opts.selfShadow;                                 // hero: floor nahi, par parts par shadow
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); }
+  catch (e) { console.warn('WebGL nahi chala:', e); return; }                      // site phir bhi khulti rahe
+  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 2));             // phone par halka
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = selfShadow;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, .1, 100);
@@ -340,14 +208,14 @@ function techStage(canvas, build) {
 
   scene.add(new THREE.HemisphereLight(0xdfeaff, 0x0a0d12, .35));
   const key = new THREE.DirectionalLight(0xffffff, 2.1);
-  key.position.set(-4, 9, 5); key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  key.position.set(-4, 9, 5); key.castShadow = selfShadow;
+  key.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
   Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 });
   key.shadow.bias = -.0005;
   scene.add(key);
   const rim = new THREE.DirectionalLight(0x8fc0ff, 1.8); rim.position.set(6, 3, -6); scene.add(rim);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .5 }));
-  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; if (shadows) scene.add(floor);
 
   // canvas se texture banane ka helper
   const tex = (w, h, draw, srgb = true) => {
@@ -364,20 +232,21 @@ function techStage(canvas, build) {
   });
   // neeche halki neeli roshni (jaise object glow kar raha ho)
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 6.5), new THREE.MeshBasicMaterial({ map: glowTex, color: 0x2f6fd8, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }));
-  pool.rotation.x = -Math.PI / 2; pool.position.y = .01; scene.add(pool);
+  pool.rotation.x = -Math.PI / 2; pool.position.y = .01; if (shadows) scene.add(pool);
 
   const model = new THREE.Group(); scene.add(model);
-  const tick = build({ model, camera, tex, glowTex, key, scene }) || (() => {});
+  const tick = build({ model, camera, tex, glowTex, key, scene, renderer }) || (() => {});
   model.traverse(o => { if (o.isMesh && !o.userData.noShadow) { o.castShadow = true; o.receiveShadow = true; } });
 
   // sirf drag se ghumna, chhodne par thoda slide karke rukta hai
-  let yaw = -.5, vel = 0, dragX = null, visible = true, last = 0;
+  let yaw = model.userData.yaw0 !== undefined ? model.userData.yaw0 : -.5, vel = 0, dragX = null, visible = true, last = 0;
   canvas.addEventListener('pointerdown', e => { dragX = e.clientX; vel = 0; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => {
     if (dragX === null) return;
-    const d = (e.clientX - dragX) * .008; dragX = e.clientX; yaw += d; vel = d * 60;
+    if (!e.buttons) { dragX = null; return; }                  // button/ungli chhod di -> drag band (bina pakde nahi ghumna chahiye)
+    const d = (e.clientX - dragX) * .008; dragX = e.clientX; yaw += d; vel = Math.max(-2.2, Math.min(2.2, d * 60));   // inertia ki speed limit
   });
-  ['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => dragX = null));
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => canvas.addEventListener(t, () => dragX = null));
 
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -393,7 +262,7 @@ function techStage(canvas, build) {
   requestAnimationFrame(function loop(t) {
     const dt = Math.min((t - (last || t)) / 1000, .1); last = t;
     if (visible) {
-      if (dragX === null) { yaw += vel * dt; vel *= Math.pow(.04, dt); }
+      if (dragX === null) { yaw += vel * dt; vel *= Math.pow(.003, dt); if (Math.abs(vel) < .02) vel = 0; if (!still && model.userData.spin) yaw += model.userData.spin * dt; }   // chhodte hi jaldi ruk jaye; spin = apne aap dheere ghumna
       model.rotation.y = yaw;
       if (!still) tick(t / 1000, dt);
       renderer.render(scene, camera);
@@ -690,29 +559,205 @@ const rsRocket = () => techStage(document.getElementById('rocket3d'), ({ model, 
   };
 });
 
-// ---------- ABOUT: humanoid robot (Optimus jaisa look, concept model) ----------
+// ---------- HOME HERO: quantum computer (dilution refrigerator "chandelier": gold plates, coax loops, qubit chip) ----------
+const rsQuantum = () => techStage(document.getElementById('quantum'), ({ model, camera, tex, glowTex, key, scene, renderer }) => {
+  const small = matchMedia('(max-width:800px)').matches;
+  camera.position.set(0, 1.5, 19); const LOOK = rsV(0, .35, 0);
+  model.userData.yaw0 = .5; model.userData.spin = .12;
+  renderer.toneMappingExposure = 1.05;
+
+  // ---- lab jaisi reflections: andhera kamra + lambi softbox strips (metal asli dikhta hai) ----
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.SphereGeometry(40, 32, 16), new THREE.MeshBasicMaterial({ color: 0x0b0e15, side: THREE.BackSide })));
+  [[-24, 8, 18, 7, 40, 0xfff1dc, 2.6], [26, 6, 10, 4, 40, 0xdfe9ff, 2.2], [12, 4, -26, 10, 30, 0x5f8fff, 1.5], [-18, -2, -20, 3, 30, 0xffb870, 1.3],
+   [0, 32, 4, 30, 24, 0xffe6c0, .6], [0, -28, 6, 40, 30, 0x4a3820, 1], [6, 6, 30, 16, 5, 0xffffff, .7], [-32, 0, -2, 2, 34, 0xffffff, 1.6]]
+    .forEach(([x, y, z, w, h, c, k]) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide }));
+      m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m);
+    });
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(env, .015).texture;
+  key.color.set(0xfff0da); key.intensity = 1.5; key.position.set(-6, 8, 8);
+  key.shadow.bias = -.0008; key.shadow.normalBias = .02;
+
+  // ---- brushed / machined metal textures ----
+  const brushed = tex(512, 512, (g, w, h) => {
+    g.fillStyle = '#b4b4b4'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { const v = 120 + Math.random() * 120 | 0; g.fillStyle = `rgba(${v},${v},${v},.35)`; g.fillRect(Math.random() * w, Math.random() * h, 8 + Math.random() * 120, 1); }
+    for (let i = 0; i < 26; i++) { const x = Math.random() * w, y = Math.random() * h, R = 20 + Math.random() * 70, r = g.createRadialGradient(x, y, 0, x, y, R); r.addColorStop(0, 'rgba(90,90,90,.22)'); r.addColorStop(1, 'rgba(90,90,90,0)'); g.fillStyle = r; g.fillRect(x - R, y - R, R * 2, R * 2); }
+  }, false);
+  brushed.wrapS = brushed.wrapT = THREE.RepeatWrapping;
+  const metal = (color, roughness, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, metalness: 1, roughness, envMapIntensity: 1.1 }, extra));
+  const brush = { roughnessMap: brushed, bumpMap: brushed, bumpScale: .004 };
+  const gold = metal(0xdc9a32, .34, brush), goldS = metal(0xf2b84e, .22), copper = metal(0xc4673a, .3), steel = metal(0xc3c9d1, .28);
+  const flange = metal(0xaeb5bf, .48, brush), black = metal(0x17191e, .5, { metalness: .7 });
+  const coax = metal(0x9ea6b2, .3), wire = new THREE.MeshStandardMaterial({ color: 0x1b2f6b, metalness: .2, roughness: .45 });
+  const teflon = new THREE.MeshStandardMaterial({ color: 0xe9e6dc, metalness: 0, roughness: .55 });
+  const led = new THREE.MeshStandardMaterial({ color: 0x08142a, emissive: 0x57a6ff, emissiveIntensity: 1.6 });
+
+  const Q = new THREE.Group(); Q.position.y = -.45; model.add(Q);
+  const parts = new Map();   // material -> geometries (baad mein ek mesh: phone par bhi smooth)
+  const obj = new THREE.Object3D();
+  const add = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
+    obj.position.set(x, y, z); obj.rotation.set(rx, ry, rz); obj.updateMatrix();
+    const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.applyMatrix4(obj.matrix);
+    if (!parts.has(mat)) parts.set(mat, []); parts.get(mat).push(g);
+  };
+  const cylG = (r1, r2, h, n = 24, open = false) => new THREE.CylinderGeometry(r1, r2, h, n, 1, open);
+  const boxG = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const torG = (R, t, n = 96) => new THREE.TorusGeometry(R, t, 8, n);
+  const around = (n, R, a0, fn) => { for (let i = 0; i < n; i++) { const a = a0 + i / n * Math.PI * 2; fn(Math.cos(a) * R, Math.sin(a) * R, -a, i); } };
+  const bolt = (x, y, z, r, mat = steel) => { add(cylG(r * 1.5, r * 1.5, r * .35, 14), mat, x, y + r * .18, z); add(cylG(r, r, r * 1.3, 6), mat, x, y + r * .9, z); add(cylG(r * .45, r * .45, r * .1, 6), black, x, y + r * 1.57, z); };
+  const sma = (x, y, z, dir) => {   // coax connector: hex nut + pin
+    add(cylG(.052, .052, .05, 6), goldS, x, y + dir * .025, z); add(cylG(.038, .038, .07, 12), steel, x, y + dir * .08, z); add(cylG(.045, .045, .018, 12), goldS, x, y + dir * .12, z);
+  };
+  const tube = (pts, r, mat, seg = 40) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), seg, r, 8), mat);
+
+  // plate: mota machined disc, chamfer, bolts aur chhed
+  const plate = (y, r, mat, h = .13) => {
+    const prof = [[0, -h / 2], [r - .03, -h / 2], [r, -h / 2 + .03], [r, h / 2 - .03], [r - .03, h / 2], [0, h / 2]].map(([a, b]) => new THREE.Vector2(a, b));
+    add(new THREE.LatheGeometry(prof, 96), mat, 0, y, 0);
+    add(torG(r * .93, .008), mat, 0, y + h / 2, 0, Math.PI / 2); add(torG(r * .42, .008), mat, 0, y + h / 2, 0, Math.PI / 2);
+    around(Math.round(r * 18), r - .09, 0, (x, z) => bolt(x, y + h / 2, z, .026));
+    around(Math.round(r * 9), r * .66, .17, (x, z) => { add(cylG(.075, .075, .006, 20), black, x, y + h / 2 + .002, z); add(torG(.078, .012, 24), mat, x, y + h / 2 + .006, z, Math.PI / 2); });
+  };
+
+  // ---- room-temperature flange + upar jaati support rods ----
+  plate(3.3, 2.28, flange, .24);
+  add(torG(2.29, .025), black, 0, 3.3, 0, Math.PI / 2);
+  add(cylG(1.0, 1.12, .34, 64), flange, 0, 3.59, 0); add(cylG(1.02, 1.02, .06, 64), steel, 0, 3.78, 0);
+  around(16, .9, 0, (x, z) => bolt(x, 3.81, z, .04));
+  add(cylG(.5, .5, .42, 48), steel, 0, 4.0, 0); add(cylG(.6, .6, .07, 48), flange, 0, 4.24, 0);
+  around(3, 1.55, .5, (x, z) => { add(cylG(.07, .07, 1.5, 16), steel, x, 4.15, z); add(cylG(.13, .13, .1, 20), flange, x, 3.47, z); });
+  around(3, .28, 0, (x, z, ry, i) => { add(cylG(.1, .1, .9, 20), i ? steel : copper, x, 4.65, z); add(cylG(.14, .14, .08, 20), flange, x, 4.32, z); });
+  around(10, 1.72, .1, (x, z) => { add(cylG(.11, .11, .14, 20), steel, x, 3.49, z); add(cylG(.075, .075, .09, 6), goldS, x, 3.6, z); tube([rsV(x, 3.63, z), rsV(x * 1.02, 3.95, z * 1.02), rsV(x * 1.14, 4.35, z * 1.14), rsV(x * 1.18, 4.9, z * 1.18)], .022, black, 24); });
+
+  // ---- cold stages: 50K, 4K, still, cold plate, mixing chamber ----
+  const PL = [{ y: 2.3, r: 2.02 }, { y: 1.12, r: 1.78 }, { y: -.02, r: 1.52 }, { y: -1.02, r: 1.26 }, { y: -2.04, r: 1.04 }];
+  PL.forEach(p => plate(p.y, p.r, gold));
+  const lv = [{ y: 3.3, r: 2.28 }].concat(PL);
+  for (let i = 0; i < lv.length - 1; i++) {
+    const a = lv[i], b = lv[i + 1], dy = a.y - b.y, mid = (a.y + b.y) / 2;
+    around(3, b.r * .8, i * .9, (x, z) => {                                     // patli stainless posts + clamps
+      add(cylG(.032, .032, dy, 12), steel, x, mid, z);
+      add(cylG(.075, .075, .07, 16), goldS, x, a.y - .1, z); add(cylG(.075, .075, .07, 16), goldS, x, b.y + .1, z);
+    });
+  }
+
+  // ---- coax lines: har stage ke beech "U" service loop, dono taraf connector ----
+  const N = 12;
+  for (let i = 0; i < lv.length - 1; i++) {
+    const a = lv[i], b = lv[i + 1], R = b.r * .84, y0 = a.y - (i ? .065 : .12), y1 = b.y + .065, gap = y0 - y1;
+    for (let k = 0; k < N; k++) {
+      const th = k / N * Math.PI * 2 + .11 + (k % 2) * .05, th2 = th + .16, out = 1.06 + (k % 3) * .035;
+      const at = (ang, rr, y) => rsV(Math.cos(ang) * rr, y, Math.sin(ang) * rr);
+      const mat = i < 2 ? coax : k % 4 === 0 ? copper : coax;
+      tube([at(th, R, y0 - .1), at(th, R, y0 - gap * .26), at(th + .08, R * out, y0 - gap * .5), at(th2, R, y0 - gap * .74), at(th2, R, y1 + .1)], .021, mat, small ? 30 : 44);
+      sma(Math.cos(th) * R, y0, Math.sin(th) * R, -1); sma(Math.cos(th2) * R, y1, Math.sin(th2) * R, 1);
+    }
+    // neele twisted-pair DC wires
+    for (let k = 0; k < 3; k++) {
+      const th = k * 2.1 + i * .7, pts = [];
+      for (let j = 0; j <= 8; j++) { const t = j / 8, q = th + t * .9, rr = b.r * (.5 + .08 * Math.sin(t * Math.PI)); pts.push(rsV(Math.cos(q) * rr, y0 - gap * t, Math.sin(q) * rr)); }
+      tube(pts, .011, wire, 30);
+    }
+  }
+
+  // ---- components: attenuators, circulators, filters ----
+  PL.forEach((p, i) => {
+    around(8, p.r * .5, i * .39 + .2, (x, z, ry) => {                             // attenuators (plate ke neeche latke)
+      if (i === 4) return;
+      add(cylG(.05, .05, .2, 6), goldS, x, p.y - .17, z); add(cylG(.072, .072, .17, 20), i % 2 ? steel : copper, x, p.y - .35, z); add(cylG(.05, .05, .09, 6), goldS, x, p.y - .48, z);
+    });
+    around(3, p.r * .5, i * 1.3 + 1, (x, z, ry) => {                              // circulator boxes
+      add(boxG(.26, .15, .2), i < 2 ? steel : goldS, x, p.y + .14, z, 0, ry);
+      add(boxG(.18, .012, .13), black, x, p.y + .222, z, 0, ry); add(cylG(.03, .03, .09, 6), goldS, x, p.y + .26, z);
+      add(boxG(.06, .02, .206), teflon, x, p.y + .11, z, 0, ry);
+    });
+  });
+  // still pot, heat exchanger coils, mixing chamber
+  add(cylG(.34, .34, .5, 48), copper, 0, -.34, 0); add(cylG(.4, .4, .06, 48), goldS, 0, -.1, 0); add(cylG(.4, .4, .06, 48), goldS, 0, -.58, 0);
+  const helix = (y0, y1, R, turns, r, mat) => { const pts = []; for (let i = 0; i <= turns * 12; i++) { const t = i / (turns * 12), a = t * turns * Math.PI * 2; pts.push(rsV(Math.cos(a) * R, y0 + (y1 - y0) * t, Math.sin(a) * R)); } tube(pts, r, mat, turns * 32); };
+  helix(-.62, -1.95, .27, 10, .034, copper);
+  add(cylG(.09, .09, 3.0, 20), steel, 0, 1.7, 0); helix(2.9, .25, .17, 9, .016, steel);
+  add(cylG(.09, .09, 1.6, 20), steel, 0, -1.24, 0);
+  add(cylG(.36, .36, .34, 48), copper, 0, -2.29, 0); add(cylG(.44, .44, .07, 48), goldS, 0, -2.15, 0); add(cylG(.4, .4, .05, 48), goldS, 0, -2.47, 0);
+
+  // ---- cold finger + qubit chip (sample box khula, chip saamne) ----
+  around(4, .34, .78, (x, z) => add(cylG(.022, .022, .72, 10), goldS, x, -2.82, z));
+  add(cylG(.11, .11, .42, 24), goldS, 0, -2.7, 0);
+  add(cylG(.56, .56, .09, 64), gold, 0, -3.19, 0); add(torG(.5, .014), led, 0, -3.14, 0, Math.PI / 2);
+  add(boxG(.6, .08, .6), goldS, 0, -3.02, 0); add(boxG(.42, .03, .42), black, 0, -3.07, 0);
+  const die = tex(256, 256, (g, s) => {
+    g.fillStyle = '#071127'; g.fillRect(0, 0, s, s); g.strokeStyle = '#8fd0ff'; g.lineWidth = 3;
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+      const x = 40 + i * 58, y = 40 + j * 58;
+      if (i < 3) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 58, y); g.stroke(); }
+      if (j < 3) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 58); g.stroke(); }
+      g.fillStyle = '#d8efff'; g.fillRect(x - 3, y - 13, 6, 26); g.fillRect(x - 13, y - 3, 26, 6);
+    }
+    g.strokeRect(10, 10, s - 20, s - 20);
+  });
+  add(boxG(.34, .012, .34), new THREE.MeshBasicMaterial({ map: die }), 0, -3.245, 0);
+  around(8, .25, .2, (x, z) => { tube([rsV(x, -3.06, z), rsV(x * 1.7, -2.9, z * 1.7), rsV(x * 1.9, -2.5, z * 1.9), rsV(x * 1.5, -2.1, z * 1.5)], .013, coax, 24); sma(x, -3.07, z, 1); });
+
+  // sab parts jodo
+  parts.forEach((list, mat) => {
+    const out = new THREE.BufferGeometry();
+    for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]]) {
+      const arr = new Float32Array(list.reduce((n, g) => n + g.attributes[name].array.length, 0));
+      let o = 0; list.forEach(g => { arr.set(g.attributes[name].array, o); o += g.attributes[name].array.length; });
+      out.setAttribute(name, new THREE.BufferAttribute(arr, size));
+    }
+    list.forEach(g => g.dispose());
+    const m = new THREE.Mesh(out, mat); if (mat.isMeshBasicMaterial) m.userData.noShadow = true; Q.add(m);
+  });
+
+  // chip ki thandi neeli roshni
+  const light = new THREE.PointLight(0x57a6ff, 1.6, 4.5); light.position.set(0, -3.6, .4); Q.add(light);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x4f9bff, transparent: true, opacity: .45, depthWrite: false, blending: THREE.AdditiveBlending }));
+  glow.scale.set(1.7, 1.1, 1); glow.position.set(0, -3.33, 0); Q.add(glow);
+
+  // screen par jagah: desktop par right side, phone par text ke upar
+  camera.userData.fit = (w, h) => {
+    const asp = w / h, mobile = w <= 800, D = camera.position.distanceTo(LOOK), visH = mobile ? 14 : 11.6, visW = visH * asp;
+    camera.fov = 2 * Math.atan(visH / 2 / D) * 180 / Math.PI;
+    model.scale.setScalar(mobile ? .64 : Math.min(1, visW * .4 / 4.6));
+    model.position.set(mobile ? 0 : (.73 - .5) * visW, mobile ? 2.9 : -.15, 0);
+    camera.lookAt(LOOK);
+  };
+
+  return t => {
+    light.intensity = 1.6 + Math.sin(t * 2) * .3; led.emissiveIntensity = 1.5 + Math.sin(t * 2.4) * .4; glow.material.opacity = .45 + Math.sin(t * 2) * .08;
+  };
+}, { lite: true, selfShadow: true });
+
+// ---------- ABOUT: humanoid robot (Tesla Optimus Gen-2 jaisa look, concept model) ----------
 const rsRobot = () => techStage(document.getElementById('robot3d'), ({ model, camera, tex }) => {
-  camera.position.set(0, 4.4, 15.8); camera.lookAt(0, 3.1, 0);
-  const shell = new THREE.MeshPhysicalMaterial({ color: 0xe8ebf0, metalness: .2, roughness: .3, clearcoat: 1, clearcoatRoughness: .12 });
-  // panel lines + bump for torso / limbs (real armour plates jaisa)
+  camera.position.set(0, 4.5, 16.8); camera.lookAt(0, 3.4, 0);
+  model.userData.yaw0 = .16;
+  // brushed silver shell + black anodised joints + black glass face
+  const shell = new THREE.MeshPhysicalMaterial({ color: 0xc9cdd4, metalness: .85, roughness: .3, clearcoat: .5, clearcoatRoughness: .3 });
   const panel = bump => tex(512, 512, (g, w, h) => {
-    g.fillStyle = bump ? '#808080' : '#e9ecf1'; g.fillRect(0, 0, w, h);
+    g.fillStyle = bump ? '#808080' : '#d3d7de'; g.fillRect(0, 0, w, h);
     g.strokeStyle = bump ? '#2c2c2c' : 'rgba(70,78,92,.5)'; g.lineWidth = bump ? 5 : 2;
     for (let y = 0; y <= h; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
     for (let x = 0; x <= w; x += 256) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
     if (!bump) for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(60,66,76,${Math.random() * .045})`; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 40, 1); }
   }, !bump);
-  const plated = new THREE.MeshPhysicalMaterial({ map: panel(false), bumpMap: panel(true), bumpScale: .7, metalness: .25, roughness: .3, clearcoat: 1, clearcoatRoughness: .14 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x14161a, metalness: .65, roughness: .36 });
+  const plated = new THREE.MeshPhysicalMaterial({ map: panel(false), bumpMap: panel(true), bumpScale: .7, metalness: .85, roughness: .32, clearcoat: .5, clearcoatRoughness: .3 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x14161a, metalness: .7, roughness: .38 });
   const chrome = new THREE.MeshStandardMaterial({ color: 0xaab1bb, metalness: 1, roughness: .22 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x0b0c0e, metalness: .1, roughness: .85 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x020304, metalness: .9, roughness: .05 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x030405, metalness: .5, roughness: .06, clearcoat: 1, clearcoatRoughness: .03 });
   const led = new THREE.MeshStandardMaterial({ color: 0x0b1a2e, emissive: 0x57a6ff, emissiveIntensity: 1.6 });
   const G = new THREE.Group(); G.position.y = .12; model.add(G);
+  const put = (parent, m, p) => { m.position.set(...p); parent.add(m); return m; };
+  const sph = (parent, p, r, mat) => put(parent, new THREE.Mesh(new THREE.SphereGeometry(r, 28, 20), mat), p);
+  const bx = (parent, w, h, d, p, mat) => put(parent, new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat), p);
   const seg = (a, b, r1, r2, mat) => rsSeg(G, a, b, r1, r2, mat);
-  const ball = (p, r, mat) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 20), mat); m.position.set(...p); G.add(m); return m; };
-  const box = (w, h, d, p, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(...p); G.add(m); return m; };
-  const ell = (geo, mat, sx, sy, sz, p) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(...p); G.add(m); return m; };
+  const ball = (p, r, mat) => sph(G, p, r, mat);
+  const box = (w, h, d, p, mat) => bx(G, w, h, d, p, mat);
+  const ell = (geo, mat, sx, sy, sz, p) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); return put(G, m, p); };
 
   // plinth: kinare par REVOLSPACE likha hua
   const rim = tex(2048, 64, (g, w, h) => {
@@ -747,12 +792,13 @@ const rsRobot = () => techStage(document.getElementById('robot3d'), ({ model, ca
   for (let i = 0; i < 3; i++) rsRing(G, [0, 4.86 + i * .09, 0], [0, 1, 0], .2 - i * .017, .024, rubber);   // neck flex rings
   for (const x of [-.07, .07]) rsCable(G, [[x, 4.85, -.12], [x * 1.6, 4.95, -.3], [x * 2, 4.5, -.4]], .02, rubber);
 
-  // head: face visor, camera, ear pieces
-  ell(new THREE.SphereGeometry(1, 56, 40), shell, .42, .5, .46, [0, 5.5, 0]);
-  ell(new THREE.SphereGeometry(1, 56, 40, Math.PI / 2 - .95, 1.9, .78, 1.15), glass, .425, .505, .465, [0, 5.5, 0]);
-  { const lens = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .02, 20), chrome); lens.rotation.x = Math.PI / 2; lens.position.set(0, 5.83, .38); G.add(lens); }
-  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .07, 24), dark); e.rotation.z = Math.PI / 2; e.position.set(s * .43, 5.48, 0); G.add(e);
-    const e2 = new THREE.Mesh(new THREE.TorusGeometry(.07, .012, 8, 24), chrome); e2.rotation.y = Math.PI / 2; e2.position.set(s * .47, 5.48, 0); G.add(e2); }
+
+  // head: round silver skull + black glass face (Optimus jaisa), neck ke upar pivot (halka sa ghoomta/nod karta hai)
+  const headG = new THREE.Group(); headG.position.set(0, 5.08, 0); G.add(headG);
+  const hs = (geo, mat, sx, sy, sz, p) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); return put(headG, m, p); };
+  hs(new THREE.SphereGeometry(1, 56, 40), shell, .42, .5, .46, [0, .42, 0]);                                                  // skull
+  hs(new THREE.SphereGeometry(1, 56, 40, Math.PI / 2 - 1.05, 2.1, .62, 1.5), glass, .428, .508, .468, [0, .42, 0]);            // black glass face
+  { const lens = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .02, 20), chrome); lens.rotation.x = Math.PI / 2; put(headG, lens, [0, .76, .36]); }
 
   for (const s of [-1, 1]) {
     // legs + actuators
@@ -765,24 +811,181 @@ const rsRobot = () => techStage(document.getElementById('robot3d'), ({ model, ca
     seg([s * .36, 1.35, -.2], [s * .36, .75, -.12], .06, .06, dark); seg([s * .36, .8, -.12], [s * .36, .55, -.08], .03, .03, chrome);           // shin actuator
     rsCable(G, [[s * .3, 2.6, -.3], [s * .45, 2.0, -.28], [s * .42, 1.45, -.24]], .018, rubber);
     box(.44, .2, .88, [s * .36, .12, .2], dark); box(.4, .1, .5, [s * .36, .27, .32], shell); box(.46, .05, .9, [s * .36, .025, .2], rubber);
-    // arms
-    const sh = [s * .98, 4.55, 0], el = [s * 1.14, 3.55, .18], wr = [s * 1.2, 2.7, .34];
-    ball(sh, .3, shell); ball(sh, .22, chrome); seg(sh, el, .21, .16, plated); ball(el, .18, dark); seg(el, wr, .16, .12, dark); ball(wr, .13, chrome);
-    { const cap = new THREE.Mesh(new THREE.SphereGeometry(.345, 36, 20, 0, Math.PI * 2, 0, Math.PI * .56), shell); cap.position.set(sh[0], sh[1] + .02, sh[2]); cap.scale.set(1.05, .92, 1.02); G.add(cap); }   // shoulder pauldron
-    const ringArm = (a, b, f, r1, r2) => rsRing(G, a.map((v, i) => v + (b[i] - v) * f), b.map((v, i) => v - a[i]), r1 + (r2 - r1) * f + .012, .02, rubber);
-    ringArm(sh, el, .84, .21, .16); ringArm(el, wr, .16, .16, .12); ringArm(el, wr, .88, .16, .12);
-    seg([s * 1.28, 4.25, -.12], [s * 1.34, 3.7, -.02], .05, .05, dark); seg([s * 1.34, 3.75, -.02], [s * 1.28, 3.55, .08], .03, .03, chrome);   // upper-arm actuator
-    rsCable(G, [[s * 1.0, 4.4, -.2], [s * 1.2, 3.8, -.12], [s * 1.22, 3.1, .1]], .016, rubber);
-    box(.24, .3, .14, [s * 1.2, 2.5, .34], dark);                                             // palm
-    for (let i = 0; i < 4; i++) {                                                            // 3-joint fingers
-      const x = s * 1.2 + (i - 1.5) * .056, L = [.95, 1, .9, .75][i], p = [[x, 2.38, .34], [x, 2.38 - .1 * L, .35], [x, 2.38 - .19 * L, .385], [x, 2.38 - .25 * L, .435]];
-      for (let k = 0; k < 3; k++) { seg(p[k], p[k + 1], .026 - k * .004, .023 - k * .004, dark); ball(p[k + 1], .022 - k * .003, chrome); }
-    }
-    seg([s * 1.1, 2.55, .34], [s * 1.06, 2.4, .4], .032, .026, dark); seg([s * 1.06, 2.4, .4], [s * 1.03, 2.28, .46], .026, .021, dark);   // thumb
   }
-  return t => { led.emissiveIntensity = 1.4 + Math.sin(t * 2) * .4; };
+
+  // ===== ARMS: har arm ek rig hai (shoulder -> elbow -> wrist -> 5 ungliyan), taaki haath hila sake =====
+  const L1 = 1.0, L2 = .88;
+  const mkFinger = (parent, pos, lens, r) => {
+    const base = new THREE.Group(); base.position.set(...pos); parent.add(base);
+    const joints = []; let p = base;
+    lens.forEach((len, k) => {
+      const j = new THREE.Group(); if (k) j.position.y = -lens[k - 1]; p.add(j); joints.push(j);
+      sph(j, [0, 0, 0], r * 1.08, chrome);
+      rsSeg(j, [0, -.004, 0], [0, -len, 0], r, r * .86, k === 2 ? chrome : dark, 12);
+      p = j;
+    });
+    return { base, joints };
+  };
+  const FING = [[.15, .11, .085, .025], [.165, .12, .09, .026], [.15, .11, .085, .025], [.12, .09, .07, .021]];
+  const arms = [-1, 1].map(s => {
+    // shoulder: static dark ball + silver pauldron (torso ke saath rehta hai)
+    ball([s * .98, 4.55, 0], .3, dark);
+    { const cap = new THREE.Mesh(new THREE.SphereGeometry(.345, 36, 20, 0, Math.PI * 2, 0, Math.PI * .56), shell); cap.position.set(s * .98, 4.57, 0); cap.scale.set(1.05, .92, 1.02); G.add(cap); }
+    // upper arm
+    const ua = new THREE.Group(); ua.position.set(s * .98, 4.55, 0); G.add(ua);
+    sph(ua, [0, 0, 0], .23, chrome);
+    rsSeg(ua, [0, -.1, 0], [0, -L1 + .08, 0], .2, .155, plated).scale.z = .9;
+    rsRing(ua, [0, -.18, 0], [0, 1, 0], .2, .02, rubber); rsRing(ua, [0, -.84, 0], [0, 1, 0], .17, .02, rubber);
+    rsSeg(ua, [s * .09, -.22, -.17], [s * .1, -.62, -.15], .055, .055, dark, 12); rsSeg(ua, [s * .1, -.62, -.15], [s * .1, -.9, -.13], .028, .028, chrome, 10);   // actuator
+    rsCable(ua, [[s * .05, -.1, -.18], [s * .14, -.5, -.2], [s * .12, -.95, -.12]], .015, rubber);
+    // elbow + forearm (upar silver, neeche black)
+    const el = new THREE.Group(); el.position.set(0, -L1, 0); ua.add(el);
+    sph(el, [0, 0, 0], .17, dark);
+    rsSeg(el, [0, -.08, 0], [0, -.48, 0], .15, .14, plated).scale.z = .9;
+    rsSeg(el, [0, -.48, 0], [0, -L2 + .04, 0], .14, .105, dark).scale.z = .9;
+    rsRing(el, [0, -.49, 0], [0, 1, 0], .15, .02, chrome);
+    rsSeg(el, [s * .08, -.14, -.14], [s * .08, -.5, -.12], .045, .045, dark, 10); rsSeg(el, [s * .08, -.5, -.12], [s * .08, -.74, -.1], .024, .024, chrome, 8);
+    // hand: wrist + palm + 4 fingers + thumb (palm normal = +z, ungliyan -y)
+    const hd = new THREE.Group(); hd.position.set(0, -L2, 0); el.add(hd);
+    sph(hd, [0, 0, 0], .115, chrome);
+    bx(hd, .26, .3, .12, [0, -.2, 0], dark); bx(hd, .24, .27, .035, [0, -.2, -.075], shell);
+    const fingers = FING.map(([a, b, c, r], i) => mkFinger(hd, [(i - 1.5) * .062, -.35, 0], [a, b, c], r));
+    const thumbBase = new THREE.Group(); thumbBase.position.set(s * .15, -.12, .02); hd.add(thumbBase);
+    const th = mkFinger(thumbBase, [0, 0, 0], [.13, .1, .08], .03);
+    return { s, ua, el, hd, fingers, thumb: th, thumbBase };
+  });
+  model.userData.rig = arms;
+
+  // ===== POSE: k = haath uthne ka (0..1), wv/wv2 = hilane ka oscillation =====
+  const lerp = (a, b, k) => a + (b - a) * k, ease = u => u * u * (3 - 2 * u);
+  const REST = [[.22, .38, .3], [.24, .4, .32], [.26, .42, .34], [.3, .44, .36]], WAVE = [[.03, .06, .05], [.03, .05, .04], [.04, .07, .05], [.07, .1, .08]];
+  const poseArm = (A, k, wv, wv2, t) => {
+    const s = A.s, sway = Math.sin(t * 1.1 + s) * .012;
+    A.ua.rotation.set(sway * .6, 0, s * lerp(.06, 1.9, k) + sway);                                  // kandha se bahar/upar
+    A.el.rotation.set(lerp(-.28, -.14, k), 0, s * k * (1.24 + .5 * wv));                            // kohni: forearm seedha upar + hilna
+    A.hd.rotation.set(0, lerp(-s * Math.PI / 2, 0, k), .16 * wv2 * k);                              // hatheli saamne
+    A.fingers.forEach((f, i) => { f.joints.forEach((j, n) => j.rotation.x = -lerp(REST[i][n], WAVE[i][n], k)); f.base.rotation.z = (i - 1.5) * .09 * k; });
+    A.thumbBase.rotation.set(-lerp(.35, .1, k), 0, s * lerp(.55, .9, k));
+    A.thumb.joints.forEach((j, n) => j.rotation.x = -lerp([.15, .22, .18][n], [.05, .08, .06][n], k));
+  };
+  const wave = arms[0], other = arms[1];                                                             // robot ka seedha haath (screen par left) hilta hai
+  poseArm(wave, 0, 0, 0, 0); poseArm(other, 0, 0, 0, 0);
+
+  // About section screen par aate hi haath uthakar "hi" karta hai; robot par click = dobara
+  const cv = document.getElementById('robot3d'), hint = cv.parentElement.querySelector('.tech3d-hint');
+  if (hint) hint.textContent = 'Drag to rotate · Click to wave';
+  const RAISE = 1.1, HOLD = 3.4, LOWER = 1.2;
+  let st = 'idle', want = false, w0 = 0;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    new IntersectionObserver(([e]) => { if (e.isIntersecting && e.intersectionRatio >= .4) want = true; }, { threshold: [.4] }).observe(cv);
+    let pd = null;
+    cv.addEventListener('pointerdown', e => { pd = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+    cv.addEventListener('pointerup', e => { if (pd && st === 'idle' && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) < 6 && performance.now() - pd.t < 400) want = true; pd = null; });
+  }
+
+  return t => {
+    led.emissiveIntensity = 1.4 + Math.sin(t * 2) * .4;
+    if (st === 'idle' && want) { st = 'wave'; w0 = t; want = false; }
+    let k = 0, wv = 0, wv2 = 0;
+    if (st === 'wave') {
+      const e = t - w0;
+      if (e < RAISE) k = ease(e / RAISE);
+      else if (e < RAISE + HOLD) {
+        const h = e - RAISE, amp = Math.min(1, h / .4) * Math.min(1, (HOLD - h) / .4), ph = h * Math.PI * 2 * 2;
+        k = 1; wv = Math.sin(ph) * amp; wv2 = Math.sin(ph - .9) * amp;
+      } else if (e < RAISE + HOLD + LOWER) k = 1 - ease((e - RAISE - HOLD) / LOWER);
+      else st = 'idle';
+    }
+    poseArm(wave, k, wv, wv2, t); poseArm(other, 0, 0, 0, t);
+    headG.rotation.set(Math.sin(t * .7) * .015 + k * .03 * Math.sin(t * 4), Math.sin(t * .5) * .08 * (1 - k), k * .05);   // idle sway / wave ke time halka nod + tilt
+    chest.scale.y = 1 + Math.sin(t * 1.6) * .006;                                                    // saans
+  };
 });
 
-// fonts load hone ke baad banao (rocket aur robot par likhai ke liye)
-Promise.all(['700 64px Orbitron', '600 40px Orbitron', '30px "Share Tech Mono"'].map(f => document.fonts ? document.fonts.load(f).catch(() => {}) : 0))
-  .then(() => { rsRocket(); rsRobot(); });
+// ---------- HOME HERO: quantum computer, ray-traced (photo jaisa) 360 degree frames. Drag karke ghumao ----------
+const rsQuantumPhoto = () => {
+  const c = document.getElementById('quantum');
+  if (!c) return;
+  const N = 120, small = matchMedia('(max-width:800px)').matches, step = small ? 2 : 1;   // phone par aadhe frames = kam data
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const src = i => `quantum-frames/q${String(i).padStart(3, '0')}.webp`;
+  const frames = [];
+  const load = i => new Promise(res => {
+    const im = new Image();
+    im.onload = () => { frames[i] = im; res(true); };
+    im.onerror = () => res(false);
+    im.src = src(i);
+  });
+
+  load(0).then(ok => {
+    if (!ok) { console.warn('quantum-frames folder nahi mila, live 3D model dikha rahe hain'); rsQuantum(); return; }
+    const g = c.getContext('2d');
+    let angle = 0, vel = 0, dragX = null, w = 0, h = 0, dpr = 1, visible = true, last = 0, shown = '';
+
+    // baaki frames: pehle mote steps, phir beech wale (jaldi drag chalne lage)
+    const order = [];
+    for (const s of [30, 10, 4, 2, 1]) if (s >= step) for (let i = 0; i < N; i += s) if (i && !order.includes(i) && i % step === 0) order.push(i);
+    let next = 0;
+    const pump = () => { if (next < order.length) load(order[next++]).then(() => { shown = ''; pump(); }); };
+    for (let i = 0; i < 4; i++) pump();
+
+    const nearest = a => {                             // jo sabse paas wala frame load ho chuka hai
+      const k = ((Math.round(a / (Math.PI * 2) * N) % N) + N) % N;
+      for (let d = 0; d <= N / 2; d++) { const p = frames[(k + d) % N], m = frames[(k - d + N) % N]; if (p) return p; if (m) return m; }
+      return frames[0];
+    };
+    const draw = t => {
+      const im = nearest(angle), ratio = im.naturalWidth / im.naturalHeight, mobile = w <= 800;
+      let ih, cx, cy;
+      if (mobile) { ih = Math.min(h * .50, w * .96 / ratio); cx = w * .5; cy = h * .065 + ih / 2; }
+      else { ih = Math.min(h * .87, w * .42 / ratio); cx = w * .73; cy = h * .50 + 14; }
+      const iw = ih * ratio, bob = still ? 0 : Math.sin(t * .0007) * ih * .006;   // halka tairna
+      const key = im.src + Math.round((cy + bob) * dpr * 2);
+      if (key === shown) return;
+      shown = key;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(im, cx - iw / 2, cy - ih / 2 + bob, iw, ih);
+    };
+    const resize = () => {
+      w = c.clientWidth; h = c.clientHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+      if (!w || !h) return;
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); shown = ''; draw(last);
+    };
+    addEventListener('resize', resize); resize();
+    c.classList.add('ready');
+
+    c.addEventListener('pointerdown', e => { dragX = e.clientX; vel = 0; c.setPointerCapture(e.pointerId); });
+    c.addEventListener('pointermove', e => {
+      if (dragX === null) return;
+      if (!e.buttons) { dragX = null; return; }
+      const d = (e.clientX - dragX) * .008; dragX = e.clientX; angle += d; vel = Math.max(-2.2, Math.min(2.2, d * 60));
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => c.addEventListener(n, () => dragX = null));
+    if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => visible = e.isIntersecting).observe(c);
+    requestAnimationFrame(function loop(t) {
+      const dt = Math.min((t - (last || t)) / 1000, .1); last = t;
+      if (visible && !document.hidden) {
+        if (dragX === null) { angle += vel * dt; vel *= Math.pow(.003, dt); if (Math.abs(vel) < .02) vel = 0; }
+        draw(t);
+      }
+      requestAnimationFrame(loop);
+    });
+  });
+};
+
+// Hero (quantum computer) turant banta hai. Rocket aur robot tab bante hain jab screen ke paas aate hain (phone par site halki rehti hai)
+try { rsQuantumPhoto(); } catch (e) { console.warn(e); }
+const rsLazy = (id, init) => {
+  const c = document.getElementById(id);
+  if (!c) return;
+  const run = () => { try { init(); } catch (e) { console.warn(e); } };
+  if (!('IntersectionObserver' in window)) return run();
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); run(); } }, { rootMargin: '600px 0px' });
+  io.observe(c);
+};
+// fonts (rocket/robot par likhai ke liye) - slow net par bhi 2.5 sec se zyada nahi rukte
+Promise.race([
+  Promise.all(['700 64px Orbitron', '600 40px Orbitron', '30px "Share Tech Mono"'].map(f => document.fonts ? document.fonts.load(f).catch(() => {}) : 0)),
+  new Promise(r => setTimeout(r, 2500))
+]).then(() => { rsLazy('rocket3d', rsRocket); rsLazy('robot3d', rsRobot); });
