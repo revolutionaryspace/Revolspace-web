@@ -250,3 +250,13 @@ figcaption{position:relative;margin-top:14px;font-size:.8rem;opacity:.7}
 .eta svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .eta b{display:block;font-size:1.02rem}
 .eta-note{margin:18px auto;text-align:center;font-size:.85rem;opacity:.85;max-width:70ch}
+
+/* About, hosting note and contact details */
+.about{border-bottom:1px solid var(--line);padding-block:clamp(48px,6vw,80px)}
+.about .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:24px 72px;align-items:start}
+.about p{font-size:1.2rem;max-width:36em}.about .place{margin-top:16px;font-size:1rem;font-weight:600}
+.hosting{margin-bottom:28px;padding:14px 20px;border-left:6px solid var(--lime);background:var(--white)}
+.hero .wa-no{margin:14px 0 0;font-size:.95rem}.wa-no a{font-weight:600;white-space:nowrap}
+.cols span{display:block;padding:3px 0;opacity:.8}
+.track:not(:has(ul+ul)){animation:none;width:auto}.track:not(:has(ul+ul)) ul{flex-wrap:wrap}.track:not(:has(ul+ul)) li{white-space:normal}
+@media(max-width:800px){.about .wrap{grid-template-columns:minmax(0,1fr)}}
