@@ -1,7 +1,7 @@
 (() => {
   // Fill these in to switch on WhatsApp buttons and direct form delivery
   const CONFIG = {
-    whatsapp: '',     // country code + number, digits only, e.g. 91XXXXXXXXXX
+    whatsapp: '917276314768',     // country code + number, digits only, e.g. 91XXXXXXXXXX
     formEndpoint: 'https://api.web3forms.com/submit'  // URL from a form backend that accepts a JSON POST
   };
   const EMAIL = 'revolspace.in@gmail.com';
@@ -165,3 +165,10 @@
 document.querySelectorAll('.frame').forEach(frame => new ResizeObserver(() => {
   frame.firstElementChild.style.transform = `scale(${frame.clientWidth / 1200})`;
 }).observe(frame));
+// Copy the feature list once so the moving strip can loop
+const strip = document.querySelector('.value .track ul');
+if (strip) {
+  const copy = strip.cloneNode(true);
+  copy.setAttribute('aria-hidden', 'true');
+  strip.after(copy);
+}
