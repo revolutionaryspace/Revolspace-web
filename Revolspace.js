@@ -153,7 +153,7 @@
   addEventListener('scroll', shade, { passive: true });
   shade();
   const viewer = document.getElementById('viewer');
-  document.querySelectorAll('.view').forEach(button => button.addEventListener('click', () => {
+  document.querySelectorAll('button.view').forEach(button => button.addEventListener('click', () => {
     viewer.lastElementChild.replaceChildren(button.parentElement.querySelector('.mini').cloneNode(true));
     viewer.showModal();
   }));
@@ -161,3 +161,7 @@
     if (e.target === viewer || e.target.closest('.btn')) viewer.close();
   });
 })();
+// Fit live demo previews to their cards
+document.querySelectorAll('.frame').forEach(frame => new ResizeObserver(() => {
+  frame.firstElementChild.style.transform = `scale(${frame.clientWidth / 1200})`;
+}).observe(frame));
