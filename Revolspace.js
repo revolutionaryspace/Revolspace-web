@@ -172,3 +172,32 @@ if (strip) {
   copy.setAttribute('aria-hidden', 'true');
   strip.after(copy);
 }
+// Payment terms modal
+(() => {
+  const modal = document.getElementById('pay');
+  const opener = document.getElementById('pay-open');
+  if (!modal || !opener || !modal.showModal) return;
+  opener.hidden = false;
+
+  const close = () => {
+    if (!modal.open || modal.classList.contains('closing')) return;
+    modal.classList.add('closing');
+    // Resolves at once when there is no animation (reduced motion)
+    Promise.allSettled(modal.getAnimations().map(a => a.finished)).then(() => modal.close());
+  };
+  opener.addEventListener('click', () => {
+    modal.showModal();
+    modal.querySelector('.pay-body').scrollTop = 0;
+  });
+  modal.querySelector('.pay-x').addEventListener('click', close);
+  // Escape
+  modal.addEventListener('cancel', e => { e.preventDefault(); close(); });
+  // Outside click: the press must start and end on the backdrop
+  let pressedOutside = false;
+  modal.addEventListener('pointerdown', e => { pressedOutside = e.target === modal; });
+  modal.addEventListener('click', e => { if (pressedOutside && e.target === modal) close(); });
+  modal.addEventListener('close', () => {
+    modal.classList.remove('closing');
+    opener.focus({ preventScroll: true });
+  });
+})();
