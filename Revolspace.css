@@ -72,7 +72,7 @@ footer{background:var(--black);color:var(--white);padding:64px 0 32px;border-top
 /* Interaction system: one timing, one arrow, one accent */
 :root{--t:.28s ease}
 .nav{transition:background var(--t),box-shadow var(--t)}
-.nav.scrolled{background:#fffffff0;backdrop-filter:blur(10px);box-shadow:0 8px 24px -18px #10101080}
+.nav.scrolled{background:#fffffff0;box-shadow:0 8px 24px -18px #10101080}
 #links a:not(.btn){background:linear-gradient(var(--blue),var(--blue)) left bottom/0 2px no-repeat;padding-block:4px;transition:background-size var(--t),color var(--t)}
 #links a:not(.btn):hover,#links a[aria-current]{background-size:100% 2px}
 .btn{transition:background var(--t),color var(--t),border-color var(--t),transform var(--t)}
@@ -334,10 +334,11 @@ html.lenis{scroll-behavior:auto}body{overflow-x:clip}
 #work.side .case{width:clamp(300px,30vw,440px)}
 
 /* ===== Opening intro ===== */
-@font-face{font-family:Mokoto;src:url(Mokoto.woff2) format("woff2"),url(Mokoto.ttf) format("truetype"),url(Mokoto.otf) format("opentype");font-display:swap}
+@font-face{font-family:Mokoto;src:url(Mokoto.woff2) format("woff2"),url(Mokoto.ttf) format("truetype"),url(Mokoto.otf) format("opentype");font-display:block}
+.font-wait .intro,.font-wait .intro *,.font-wait .hero-in>div>*{animation-play-state:paused!important}
 .intro{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--lime);color:var(--black);animation:curtain 1s cubic-bezier(.83,0,.17,1) 2.5s forwards}
 .intro::after{content:"";position:absolute;top:100%;left:0;right:0;height:18vh;background:var(--black);border-radius:0 0 50% 50%/0 0 100% 100%}
-.intro span{display:flex;overflow:hidden;padding:.08em 0;font:800 clamp(2rem,9vw,7rem)/1.15 Mokoto,Orbitron,sans-serif;letter-spacing:.06em}
+.intro span{display:flex;overflow:hidden;padding:.08em 0;font:800 clamp(1.5rem,8vw,7rem)/1.15 Mokoto,Orbitron,sans-serif;letter-spacing:.06em}
 .intro b{font-weight:inherit;animation:letter 1s cubic-bezier(.16,1,.3,1) calc(.15s + var(--i)*.06s) both,letter-out .55s cubic-bezier(.7,0,.84,0) calc(2.05s + var(--i)*.03s) forwards}
 .intro i{display:block;height:4px;margin-top:22px;background:var(--black);animation:line 1.9s cubic-bezier(.65,0,.35,1) .2s both,fade .3s 2.2s forwards}
 @keyframes letter{from{transform:translateY(115%)}}
