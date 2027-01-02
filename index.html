@@ -21,6 +21,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="Revolspace.css">
 <script>document.documentElement.classList.add('js')</script>
+<script>
+(function(){
+  var root=document.documentElement,f=document.fonts;
+  if(!f||!f.load)return;
+  root.classList.add('font-wait');
+  function go(){root.classList.remove('font-wait')}
+  function backup(){return f.load('800 1em Orbitron')}
+  f.load('800 1em Mokoto').then(function(a){return a.length?a:backup()},backup).then(go,go);
+  setTimeout(go,1500);
+})();
+</script>
 </head>
 <body>
 <div class="intro" aria-hidden="true"><div><span><b style="--i:0">R</b><b style="--i:1">E</b><b style="--i:2">V</b><b style="--i:3">O</b><b style="--i:4">L</b><b style="--i:5">S</b><b style="--i:6">P</b><b style="--i:7">A</b><b style="--i:8">C</b><b style="--i:9">E</b></span><i></i><small>Website Development Agency</small></div></div>
