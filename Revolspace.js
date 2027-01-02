@@ -133,7 +133,7 @@
       const response = await fetch(CONFIG.formEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ access_key: '1b15ea22-c1f6-49bd-86af-45aff8c45430', subject: `${d.type}: enquiry from ${d.name}`, ...d }),
+        body: JSON.stringify({ access_key: '5686f385-2788-4bc5-96e7-49017afad588', subject: `${d.type}: enquiry from ${d.name}`, ...d }),
         signal: AbortSignal.timeout?.(15000)
       });
       if (!response.ok) throw new Error(response.status);
