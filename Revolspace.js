@@ -2,7 +2,7 @@
   // Fill these in to switch on WhatsApp buttons and direct form delivery
   const CONFIG = {
     whatsapp: '917276314768',     // country code + number, digits only, e.g. 91XXXXXXXXXX
-    formEndpoint: 'https://api.web3forms.com/submit'  // URL from a form backend that accepts a JSON POST
+    formEndpoint: '/api/enquiry'  // Same Worker as the site; use its full URL if the site is hosted elsewhere
   };
   const EMAIL = 'revolspace.in@gmail.com';
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -133,10 +133,11 @@
       const response = await fetch(CONFIG.formEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ access_key: '5686f385-2788-4bc5-96e7-49017afad588', subject: `${d.type}: enquiry from ${d.name}`, ...d }),
+        body: JSON.stringify({ ...d }),
         signal: AbortSignal.timeout?.(15000)
       });
-      if (!response.ok) throw new Error(response.status);
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(response.status);
       form.reset();
       status.textContent = 'Enquiry sent.';
     } catch {
