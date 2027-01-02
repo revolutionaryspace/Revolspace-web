@@ -291,7 +291,7 @@ if (strip) {
   addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(follow); } }, { passive: true });
   follow();
   if (!window.Lenis) return;
-  const lenis = new Lenis({ lerp: .12, prevent: el => el.tagName === 'TEXTAREA' && el.scrollHeight > el.clientHeight });
+  const lenis = new Lenis({ lerp: .09, prevent: el => el.tagName === 'TEXTAREA' && el.scrollHeight > el.clientHeight });
   const raf = time => { lenis.raf(time); requestAnimationFrame(raf); };
   requestAnimationFrame(raf);
   document.querySelectorAll('a[href^="#"]:not(.skip)').forEach(a => a.addEventListener('click', e => {
